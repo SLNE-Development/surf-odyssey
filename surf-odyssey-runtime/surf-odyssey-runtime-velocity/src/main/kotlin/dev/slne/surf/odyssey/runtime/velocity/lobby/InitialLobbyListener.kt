@@ -6,8 +6,8 @@ import com.velocitypowered.api.event.EventTask
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent
 import dev.slne.surf.api.core.util.logger
-import dev.slne.surf.core.api.common.SurfCoreApi
-import dev.slne.surf.core.api.common.server.state.SurfServerState
+import dev.slne.surf.core.api.SurfCoreApi
+import dev.slne.surf.core.api.server.state.SurfServerState
 import dev.slne.surf.odyssey.runtime.velocity.container
 import dev.slne.surf.odyssey.runtime.velocity.server
 import kotlinx.coroutines.CancellationException

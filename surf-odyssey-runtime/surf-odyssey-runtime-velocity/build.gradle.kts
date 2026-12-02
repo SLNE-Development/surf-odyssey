@@ -10,8 +10,6 @@ velocityPluginFile {
     main.set("dev.slne.surf.odyssey.runtime.velocity.VelocityMain")
 
     pluginDependencies {
-        // surf-api registers this entry disabled unless withCoreVelocity() is used; replace it.
-        findByName("surf-core-velocity")?.let(::remove)
         register("surf-core-velocity")
     }
 }

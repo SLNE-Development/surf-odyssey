@@ -1,10 +1,10 @@
 package dev.slne.surf.odyssey.runtime.paper.content.quests
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.dialog.AnswerKind
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.dialog.DialogNodeBuilder
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.dialog.NodeAction
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.quest.QuestDefinition
-import net.kyori.adventure.text.Component.text
 
 /** The quests of the Odyssey content. */
 object Quests {
@@ -21,32 +21,66 @@ object Quests {
     val all: List<QuestDefinition> = listOf(LEUCHTFEUER, KOCH_FIRST_DISH) + RecurringQuests.all
 }
 
+/** The translation keys of the hover texts that answers share. */
+internal object Hints {
+    /** Asks the NPC for more. */
+    const val ASK = "odyssey.content.hint.ask"
+
+    /** Accepts the quest. */
+    const val ACCEPT = "odyssey.content.hint.accept"
+
+    /** Goes on with the conversation. */
+    const val CONTINUE = "odyssey.content.hint.continue"
+
+    /** Completes the step. */
+    const val COMPLETE = "odyssey.content.hint.complete"
+
+    /** Hands in items. */
+    const val HAND_IN = "odyssey.content.hint.hand-in"
+
+    /** Goes back to the node before. */
+    const val BACK = "odyssey.content.hint.back"
+
+    /** Opens the station of the NPC. */
+    const val OPEN_STATION = "odyssey.content.hint.open-station"
+}
+
 /**
- * Adds an answer with German texts.
+ * Returns the translation key [suffix] of the quest [questId], such as `odyssey.content.quest.<questId>.title`.
+ */
+internal fun questKey(questId: String, suffix: String): String = "odyssey.content.quest.$questId.$suffix"
+
+/**
+ * Adds an answer.
  *
- * @param line the answer line
- * @param hint the hover text of the answer
+ * @param lineKey the translation key of the answer line
+ * @param hintKey the translation key of the hover text of the answer, usually one of [Hints]
  * @param action what happens when the answer is picked
  * @param kind how the answer is presented
  */
-internal fun DialogNodeBuilder.reply(line: String, hint: String, action: NodeAction, kind: AnswerKind = AnswerKind.NORMAL) {
-    answer(text(line), text(hint), action, kind)
+internal fun DialogNodeBuilder.reply(
+    lineKey: String,
+    hintKey: String,
+    action: NodeAction,
+    kind: AnswerKind = AnswerKind.NORMAL,
+) {
+    answer(odysseyText(lineKey), odysseyText(hintKey), action, kind)
 }
 
 /**
  * Adds an answer that ends the conversation.
  *
- * @param line the answer line
+ * @param lineKey the translation key of the answer line
  */
-internal fun DialogNodeBuilder.leave(line: String) {
-    answer(text(line), text("Gespräch beenden"), NodeAction.Close, AnswerKind.LEAVE)
+internal fun DialogNodeBuilder.leave(lineKey: String) {
+    answer(odysseyText(lineKey), odysseyText("odyssey.conversation.leave"), NodeAction.Close, AnswerKind.LEAVE)
 }
 
 /**
  * Sets the narrated text of the node.
  *
- * @param line the German text
+ * @param key the translation key of the text
  */
-internal fun DialogNodeBuilder.say(line: String) {
-    text = text(line)
+internal fun DialogNodeBuilder.say(key: String) {
+    text = odysseyText(key)
 }

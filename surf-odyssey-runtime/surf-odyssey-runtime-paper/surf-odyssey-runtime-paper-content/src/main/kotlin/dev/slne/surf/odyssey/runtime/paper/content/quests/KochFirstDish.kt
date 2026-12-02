@@ -1,5 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.content.quests
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.content.Items
 import dev.slne.surf.odyssey.runtime.paper.content.Npcs
 import dev.slne.surf.odyssey.runtime.paper.content.Recipes
@@ -10,44 +11,49 @@ import dev.slne.surf.odyssey.runtime.paper.progression.definition.quest.QuestDef
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.quest.QuestType
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.quest.quest
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.reward.ItemReward
-import net.kyori.adventure.text.Component.text
+
+/** The ID of the side quest of Koch Anselm. */
+private const val ID = "koch_first_dish"
+
+/** Returns the translation key [suffix] of the side quest of Koch Anselm. */
+private fun key(suffix: String): String = questKey(ID, suffix)
 
 /**
  * Defines the side quest of Koch Anselm: cook one fish soup at the cooking station and turn it in at him for
  * 3 sushi. His nodes can open the cooking station directly.
  */
-internal fun kochFirstDish(): QuestDefinition = quest("koch_first_dish", QuestType.SIDE, Npcs.KOCH) {
-    title = text("Das erste Gericht")
-    description = text("Koch Anselm will sehen, ob du kochen kannst.")
+internal fun kochFirstDish(): QuestDefinition = quest(ID, QuestType.SIDE, Npcs.KOCH) {
+    title = odysseyText(key("title"))
+    description = odysseyText(key("description"))
     offerNode = "k1"
 
     step(1, Npcs.KOCH, "k3") {
-        description = text("Koche eine Fischsuppe")
+        description = odysseyText(key("step1"))
         craft(Recipes.FISH_SOUP, 1)
     }
 
     reward(ItemReward(Items.SUSHI.ref, 3))
 
     node("k1", Npcs.KOCH) {
-        say("Neu am Hafen? Dann zeig mal, was du kannst. Koch mir eine Fischsuppe: zwei Kabeljau, ein Streifen Kelp.")
-        reply("Ich koche dir eine.", "Quest annehmen", NodeAction.AcceptQuest("k2"), AnswerKind.ACCEPT)
-        leave("Heute nicht.")
+        say(key("k1.text"))
+        reply(key("k1.reply1"), Hints.ACCEPT, NodeAction.AcceptQuest("k2"), AnswerKind.ACCEPT)
+        leave(key("k1.leave"))
     }
     node("k2", Npcs.KOCH) {
         mood = "happy"
-        say("Die Kochstelle steht gleich hier. Und lass sie nicht anbrennen!")
-        reply("Zur Kochstelle", "Station öffnen", NodeAction.OpenStation)
-        leave("Bis gleich.")
+        say(key("k2.text"))
+        reply(key("to-station"), Hints.OPEN_STATION, NodeAction.OpenStation)
+        leave(key("k2.leave"))
     }
     node("k3", Npcs.KOCH) {
-        say("Und? Riecht es schon nach was?")
-        reply("Die Suppe ist fertig.", "Abschließen", NodeAction.TurnIn("k4"))
-        reply("Zur Kochstelle", "Station öffnen", NodeAction.OpenStation)
-        leave("Gleich.")
+        say(key("k3.text"))
+        reply(key("k3.reply1"), Hints.COMPLETE, NodeAction.TurnIn("k4"))
+        reply(key("to-station"), Hints.OPEN_STATION, NodeAction.OpenStation)
+        leave(key("k3.leave"))
     }
     node("k4", Npcs.KOCH) {
         mood = "happy"
-        say("Nicht schlecht für den ersten Versuch! Hier, drei Sushi. Davon wirst du satt.")
-        leave("Danke!")
+        say(key("k4.text"))
+        leave(key("k4.leave"))
     }
 }

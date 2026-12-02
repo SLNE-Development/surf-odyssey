@@ -1,9 +1,9 @@
 package dev.slne.surf.odyssey.runtime.paper.common.listener
 
+import dev.slne.surf.core.api.i18n.SurfTranslationsApi
 import dev.slne.surf.odyssey.core.common.player.PlayerManager
 import dev.slne.surf.odyssey.runtime.paper.common.plugin
 import kotlinx.coroutines.runBlocking
-import net.kyori.adventure.text.Component
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -28,7 +28,7 @@ object PlayerConnectionListener : Listener {
             plugin.logger.log(Level.SEVERE, "Failed to load odyssey player ${event.uniqueId}", it)
             event.disallow(
                 AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-                Component.text("Deine Spielerdaten konnten nicht geladen werden. Bitte versuche es erneut.")
+                SurfTranslationsApi.translate(event.uniqueId, "odyssey.connection.load-failed")
             )
         }
     }

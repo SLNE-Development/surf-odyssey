@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class EditorSessionTest {
     @Test
     fun `an empty session needs an included part`() =
-        assertEquals(listOf("Die Region hat noch keinen eingeschlossenen Teil."), EditorSession("test").problems())
+        assertEquals(listOf(EditorProblem(EditorProblem.NO_INCLUDED_PART)), EditorSession("test").problems())
 
     @Test
     fun `a session with only excluded parts needs an included part`() {
@@ -19,7 +19,7 @@ class EditorSessionTest {
         session.startCuboid(excluded = true)
         session.addPoint(BlockPoint(0, 0, 0))
         session.addPoint(BlockPoint(1, 1, 1))
-        assertEquals(listOf("Die Region hat noch keinen eingeschlossenen Teil."), session.problems())
+        assertEquals(listOf(EditorProblem(EditorProblem.NO_INCLUDED_PART)), session.problems())
     }
 
     @Test
@@ -30,7 +30,10 @@ class EditorSessionTest {
         session.addPoint(BlockPoint(1, 0, 0))
         session.startCuboid(excluded = true)
         session.addPoint(BlockPoint(0, 0, 0))
-        assertEquals(listOf("Teil 1 braucht mindestens drei Punkte.", "Teil 2 braucht zwei Ecken."), session.problems())
+        assertEquals(
+            listOf(EditorProblem(EditorProblem.PRISM_POINTS, 1), EditorProblem(EditorProblem.CUBOID_CORNERS, 2)),
+            session.problems(),
+        )
     }
 
     @Test

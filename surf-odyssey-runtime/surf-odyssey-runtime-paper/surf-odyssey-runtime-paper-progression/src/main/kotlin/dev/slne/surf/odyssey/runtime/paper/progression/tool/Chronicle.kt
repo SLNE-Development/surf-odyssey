@@ -1,6 +1,7 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.tool
 
-import dev.slne.surf.api.core.messages.adventure.buildText
+import dev.slne.surf.api.core.messages.Colors
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.tool.AccessoryDefinition
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.tool.ToolDefinition
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.tool.ToolType
@@ -108,17 +109,17 @@ data class Chronicle(
     }
 
     /**
-     * Returns the lore line "Geführt von: A → B" with the holders oldest first, led by "…" when earlier holders were
-     * dropped, or `null` if the tool never had a holder.
+     * Returns the holders as "A → B", oldest first, led by "…" when earlier holders were dropped, or `null` if the
+     * tool never had a holder.
      */
-    fun ownerLine(): Component? {
+    fun ownerNames(): String? {
         if (owners.isEmpty()) return null
         val names = (if (hasEarlierOwners) listOf("…") else emptyList()) + owners.map { it.name }
-        return buildText {
-            variableKey("Geführt von: ")
-            variableValue(names.joinToString(" → "))
-        }
+        return names.joinToString(" → ")
     }
+
+    /** Returns the lore line that lists the holders (see [ownerNames]), or `null` if the tool never had a holder. */
+    fun ownerLine(): Component? = ownerNames()?.let { odysseyText("odyssey.tool.lore.owners", "owners" to it) }
 
     /** Encodes this chronicle as JSON. */
     fun encode(): String = json.encodeToString(serializer(), this)
@@ -140,20 +141,18 @@ data class Chronicle(
     }
 }
 
-/** Renders the lore of tool items. */
+/**
+ * Renders the lore of tool items. The lines are translatable texts, so every viewer reads them in the language of
+ * their client.
+ */
 object ToolLore {
-    /** Returns the German name of [type]. */
-    fun typeName(type: ToolType): String = when (type) {
-        ToolType.PICKAXE -> "Spitzhacke"
-        ToolType.AXE -> "Axt"
-        ToolType.ROD -> "Angel"
-        ToolType.SWORD -> "Schwert"
-        ToolType.BOW -> "Bogen"
-    }
+    /** Returns the name of [type], in the colour of a key. */
+    fun typeName(type: ToolType): Component =
+        odysseyText("odyssey.tool.type.${type.name.lowercase()}").color(Colors.VARIABLE_KEY)
 
     /**
-     * Returns the lore of a tool item: the line "<Typ> · Level N", the usage needed for the next level (absent at the
-     * maximum level), the chronicle lines, one line per attached accessory and one line per unlocked empty slot.
+     * Returns the lore of a tool item: the line with type and level, the usage needed for the next level (absent at
+     * the maximum level), the chronicle lines, one line per attached accessory and one line per unlocked empty slot.
      *
      * @param tool the definition of the tool
      * @param state the state stored on the item
@@ -166,16 +165,14 @@ object ToolLore {
     ): List<Component> {
         val level = ToolProgress.levelFor(tool, state.usage)
         val lines = mutableListOf<Component>()
-        lines += buildText {
-            variableKey("${typeName(tool.type)} · ")
-            variableValue("Level $level")
-        }
+        lines += odysseyText("odyssey.tool.lore.level", "type" to typeName(tool.type), "level" to level)
         ToolProgress.usageForNextLevel(tool, level)?.let { next ->
-            lines += buildText {
-                variableKey("Nutzung: ")
-                variableValue("${state.usage} / $next")
-                spacer(" bis Level ${level + 1}")
-            }
+            lines += odysseyText(
+                "odyssey.tool.lore.usage",
+                "usage" to state.usage,
+                "next" to next,
+                "next-level" to level + 1
+            )
         }
         lines += chronicleLines(state.chronicle)
         lines += accessoryLines(tool, level, state, accessories)
@@ -185,35 +182,34 @@ object ToolLore {
     /** Returns the counter, catch and owner lines of [chronicle], led by an empty line when there are any. */
     private fun chronicleLines(chronicle: Chronicle): List<Component> {
         val lines = mutableListOf<Component>()
-        if (chronicle.catches > 0) lines += counterLine("Fänge", chronicle.catches)
-        if (chronicle.blocksMined > 0) lines += counterLine("Abgebaut", chronicle.blocksMined)
-        if (chronicle.mobsKilled > 0) lines += counterLine("Besiegt", chronicle.mobsKilled)
+        if (chronicle.catches > 0) lines += counterLine("odyssey.tool.lore.catches", chronicle.catches)
+        if (chronicle.blocksMined > 0) lines += counterLine("odyssey.tool.lore.mined", chronicle.blocksMined)
+        if (chronicle.mobsKilled > 0) lines += counterLine("odyssey.tool.lore.killed", chronicle.mobsKilled)
         val biggest = chronicle.biggestCatch
         val first = chronicle.firstCatch
         when {
-            biggest != null -> lines += catchLine("Größter Fang", biggest)
-            first != null -> lines += catchLine("Erster Fang", first)
+            biggest != null -> lines += catchLine("odyssey.tool.lore.biggest-catch", biggest)
+            first != null -> lines += catchLine("odyssey.tool.lore.first-catch", first)
         }
         chronicle.ownerLine()?.let { lines += it }
         return if (lines.isEmpty()) lines else listOf(Component.empty()) + lines
     }
 
-    /** Returns the line "<label>: <count>". */
-    private fun counterLine(label: String, count: Long): Component = buildText {
-        variableKey("$label: ")
-        variableValue(count)
-    }
+    /** Returns the line of the counter text [key] with [count]. */
+    private fun counterLine(key: String, count: Long): Component = odysseyText(key, "count" to count)
 
-    /** Returns the line "<label>: <fish>" with the size in centimetres when known. */
-    private fun catchLine(label: String, record: CatchRecord): Component = buildText {
-        variableKey("$label: ")
-        variableValue(record.fish)
-        record.sizeCm?.let { spacer(" ($it cm)") }
+    /**
+     * Returns the line of the catch text [key] with the fish of [record], and its size in centimetres when known
+     * (the text `<key>.sized`).
+     */
+    private fun catchLine(key: String, record: CatchRecord): Component = when (val size = record.sizeCm) {
+        null -> odysseyText(key, "fish" to record.fish)
+        else -> odysseyText("$key.sized", "fish" to record.fish, "size" to size)
     }
 
     /**
-     * Returns one line per slot unlocked at [level]: "Zubehör: <name>" for a filled slot and "Freier Slot: <slot>" for
-     * an empty one, led by an empty line when there are any.
+     * Returns one line per slot unlocked at [level]: the accessory of a filled slot and the name of an empty one, led
+     * by an empty line when there are any.
      */
     private fun accessoryLines(
         tool: ToolDefinition,
@@ -224,15 +220,9 @@ object ToolLore {
         val lines = ToolSlots.unlocked(tool, level).map { slot ->
             val accessory = state.accessories[slot.id]?.let(accessories)
             if (accessory != null) {
-                buildText {
-                    variableKey("Zubehör: ")
-                    append(accessory.item.displayName)
-                }
+                odysseyText("odyssey.tool.lore.accessory", "accessory" to accessory.item.displayName)
             } else {
-                buildText {
-                    variableKey("Freier Slot: ")
-                    append(slot.name)
-                }
+                odysseyText("odyssey.tool.lore.free-slot", "slot" to slot.name)
             }
         }
         return if (lines.isEmpty()) lines else listOf(Component.empty()) + lines

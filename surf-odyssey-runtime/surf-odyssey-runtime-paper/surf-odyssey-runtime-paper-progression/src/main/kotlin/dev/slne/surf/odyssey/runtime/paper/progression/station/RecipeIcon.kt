@@ -1,5 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.station
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translatePlain
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.item.CustomItemRef
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.item.ItemRef
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.item.MaterialRef
@@ -24,6 +25,29 @@ sealed interface RecipeLoreLine {
      * @property kind how the line is styled
      */
     data class Plain(override val text: String, val kind: LineKind) : RecipeLoreLine
+
+    /**
+     * A line whose text is translated into the viewer's language.
+     *
+     * @property key the translation key of the line
+     * @property kind how the line is styled
+     */
+    data class Translated(val key: String, val kind: LineKind) : RecipeLoreLine {
+        /** The translation key of the line. */
+        override val text: String
+            get() = key
+    }
+
+    /**
+     * The crafting time of the recipe.
+     *
+     * @property duration how long one craft takes; zero for an instant recipe
+     */
+    data class DurationLine(val duration: Duration) : RecipeLoreLine {
+        /** The duration in ISO-8601 form, such as `PT1M30S`. */
+        override val text: String
+            get() = duration.toIsoString()
+    }
 
     /**
      * An ingredient of the recipe with the amount one craft consumes.
@@ -108,16 +132,16 @@ data class RecipeIcon(
          */
         fun unlocked(recipe: RecipeDefinition, inventoryCounts: Map<String, Int>): RecipeIcon {
             val lore = buildList {
-                add(RecipeLoreLine.Plain("Zutaten:", RecipeLoreLine.LineKind.HEADING))
+                add(RecipeLoreLine.Translated("odyssey.recipe.ingredients", RecipeLoreLine.LineKind.HEADING))
                 recipe.ingredients.forEach { ingredient ->
                     val carried = inventoryCounts[CraftPlanner.countKey(ingredient.item)] ?: 0
                     add(RecipeLoreLine.IngredientLine(ingredient.amount, ingredient.item.displayName, carried >= ingredient.amount))
                 }
                 add(RecipeLoreLine.Plain("", RecipeLoreLine.LineKind.EMPTY))
-                add(RecipeLoreLine.Plain(durationText(recipe.duration), RecipeLoreLine.LineKind.VALUE))
-                add(RecipeLoreLine.Plain("Klick: herstellen", RecipeLoreLine.LineKind.HINT))
+                add(RecipeLoreLine.DurationLine(recipe.duration))
+                add(RecipeLoreLine.Translated("odyssey.recipe.click", RecipeLoreLine.LineKind.HINT))
                 if (recipe.duration == Duration.ZERO) {
-                    add(RecipeLoreLine.Plain("Shift-Klick: so oft wie möglich", RecipeLoreLine.LineKind.HINT))
+                    add(RecipeLoreLine.Translated("odyssey.recipe.shift-click", RecipeLoreLine.LineKind.HINT))
                 }
             }
             return RecipeIcon(
@@ -129,10 +153,6 @@ data class RecipeIcon(
             )
         }
 
-        /** Returns `Sofort` for an instant recipe, otherwise `Dauer: ` and the formatted [duration]. */
-        private fun durationText(duration: Duration): String =
-            if (duration == Duration.ZERO) "Sofort" else "Dauer: ${DurationText.format(duration)}"
-
         /** Returns the base material of [ref]. */
         private fun materialOf(ref: ItemRef): Material = when (ref) {
             is CustomItemRef -> ref.item.material
@@ -143,23 +163,39 @@ data class RecipeIcon(
 
 /** Writes durations for players, such as `1 Std 5 Min 30 s`. */
 object DurationText {
+    /** The translation key of a number of hours. */
+    const val HOURS = "odyssey.duration.hours"
+
+    /** The translation key of a number of minutes. */
+    const val MINUTES = "odyssey.duration.minutes"
+
+    /** The translation key of a number of seconds. */
+    const val SECONDS = "odyssey.duration.seconds"
+
     /**
-     * Formats [duration] in hours, minutes and seconds, leaving out parts that are zero. Fractions of a second are
-     * rounded up, so a running time is never shown as over early.
+     * Formats [duration] in [language] in hours, minutes and seconds, leaving out parts that are zero. Fractions of a
+     * second are rounded up, so a running time is never shown as over early.
      *
-     * @return the text, `0 s` for a zero or negative duration
+     * @return the text, zero seconds for a zero or negative duration
      */
-    fun format(duration: Duration): String {
+    fun format(duration: Duration, language: String): String =
+        format(duration) { key, value -> translatePlain(language, key, "value" to value) }
+
+    /**
+     * Formats [duration] like [format] in a language, writing each part with [part] from the key of its unit
+     * ([HOURS], [MINUTES] or [SECONDS]) and its value.
+     */
+    internal fun format(duration: Duration, part: (key: String, value: Long) -> String): String {
         val millis = duration.inWholeMilliseconds
-        if (millis <= 0) return "0 s"
+        if (millis <= 0) return part(SECONDS, 0)
         val totalSeconds = (millis + 999) / 1000
         val hours = totalSeconds / 3600
         val minutes = totalSeconds % 3600 / 60
         val seconds = totalSeconds % 60
         return buildList {
-            if (hours > 0) add("$hours Std")
-            if (minutes > 0) add("$minutes Min")
-            if (seconds > 0) add("$seconds s")
+            if (hours > 0) add(part(HOURS, hours))
+            if (minutes > 0) add(part(MINUTES, minutes))
+            if (seconds > 0) add(part(SECONDS, seconds))
         }.joinToString(" ")
     }
 }

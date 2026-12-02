@@ -2,12 +2,14 @@
 
 package dev.slne.surf.odyssey.runtime.paper.common.menu.trade.view
 
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.buildText
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.api.paper.inventory.framework.view.layoutTarget
 import dev.slne.surf.api.paper.inventory.framework.view.onClose
 import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPaginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.pagination
@@ -37,15 +39,22 @@ internal fun openTradeDetail(viewer: Player, trade: TradeRecord) {
  * Lists every item of one trade as the real item, marked with the side it came from. The viewer's own items come
  * first, then the items of the partner.
  */
-val tradeDetailView: AbstractPaginatedSurfView = paginatedSurfView("Handel-Details") {
+val tradeDetailView: AbstractPaginatedSurfView = paginatedSurfView("Handel-Details") { // German fallback, translated in onOpen
     settings {
         paginationViewRows(PaginationViewRows.THREE)
     }
 
     layoutTarget('H')
 
+    onOpen {
+        val title = player.translate("odyssey.trade.detail.title")
+        modifyConfig { title(title) }
+    }
+
     pagination<ItemStack> {
-        computedSource { context -> detailItems(shownDetails[context.player.uniqueId], context.player.uniqueId) }
+        computedSource { context ->
+            detailItems(context.player.language(), shownDetails[context.player.uniqueId], context.player.uniqueId)
+        }
         elementFactory { _, builder, _, item ->
             builder.withItem(item)
         }
@@ -54,7 +63,7 @@ val tradeDetailView: AbstractPaginatedSurfView = paginatedSurfView("Handel-Detai
     onFirstRender {
         val viewer = player
 
-        slot(4, 1, backItem).onClick { click ->
+        slot(4, 1, backItem(viewer.language())).onClick { click ->
             playGeneralClickSound()
 
             // The history opens on the next tick, after this menu is closed
@@ -68,8 +77,8 @@ val tradeDetailView: AbstractPaginatedSurfView = paginatedSurfView("Handel-Detai
     }
 }
 
-/** The items of [trade] as shown to [viewer], each with a lore line naming the side it belongs to. */
-private fun detailItems(trade: TradeRecord?, viewer: UUID): List<ItemStack> {
+/** The items of [trade] as shown to [viewer], each with a lore line in [language] naming the side it belongs to. */
+private fun detailItems(language: String, trade: TradeRecord?, viewer: UUID): List<ItemStack> {
     trade ?: return emptyList()
 
     val own = trade.firstUuid == viewer
@@ -78,10 +87,9 @@ private fun detailItems(trade: TradeRecord?, viewer: UUID): List<ItemStack> {
     val ownItems = decodeTradeItems(if (own) trade.firstItems else trade.secondItems)
     val partnerItems = decodeTradeItems(if (own) trade.secondItems else trade.firstItems)
 
-    val ownLabel =
-        if (completed) buildText { error("Du hast gegeben".toSmallCaps()) } else buildText { error("Dein Angebot".toSmallCaps()) }
+    val ownLabel = translate(language, if (completed) "odyssey.trade.detail.given" else "odyssey.trade.detail.own-offer")
     val partnerLabel =
-        if (completed) buildText { success("Du hast erhalten".toSmallCaps()) } else buildText { success("Angebot des Partners".toSmallCaps()) }
+        translate(language, if (completed) "odyssey.trade.detail.received" else "odyssey.trade.detail.partner-offer")
 
     return ownItems.map { it.labelled(ownLabel) } + partnerItems.map { it.labelled(partnerLabel) }
 }

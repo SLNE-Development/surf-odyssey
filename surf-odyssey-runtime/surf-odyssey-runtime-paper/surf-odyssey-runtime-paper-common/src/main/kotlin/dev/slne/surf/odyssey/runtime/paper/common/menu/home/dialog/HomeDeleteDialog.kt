@@ -2,12 +2,13 @@
 
 package dev.slne.surf.odyssey.runtime.paper.common.menu.home.dialog
 
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.dialog.base
 import dev.slne.surf.api.paper.dialog.dialog
 import dev.slne.surf.api.paper.dialog.type
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.odyssey.core.common.home.Home
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.home.launchHomeAction
 import dev.slne.surf.odyssey.runtime.paper.common.menu.home.onOwnThread
 import dev.slne.surf.odyssey.runtime.paper.common.menu.home.requirePermission
@@ -20,39 +21,31 @@ import io.papermc.paper.dialog.Dialog
 
 /** Asks the player to confirm deleting a home before it is deleted. */
 object HomeDeleteDialog {
-    fun open(home: Home): Dialog = dialog {
+    /** Builds the confirmation for deleting [home], in [language]. */
+    fun open(language: String, home: Home): Dialog = dialog {
         base {
-            title { error("Home löschen") }
+            title(translate(language, "odyssey.home.delete.title"))
             body {
-                plainMessage {
-                    text("Möchtest du das Home ")
-                    variableValue(home.name)
-                    text(" wirklich löschen? Das kann nicht rückgängig gemacht werden.")
-                }
+                plainMessage(translate(language, "odyssey.home.delete.question", "home" to home.name))
             }
         }
 
         type {
             confirmation {
                 yes {
-                    label { error("Löschen") }
+                    label(translate(language, "odyssey.home.delete.confirm"))
                     action {
                         playerCallback { player ->
                             if (!player.requirePermission(OdysseyBasePermissionRegistry.HOME_DELETE)) {
                                 return@playerCallback
                             }
 
-                            player.launchHomeAction("Das Home konnte nicht gelöscht werden.") {
+                            player.launchHomeAction("odyssey.home.delete-failed") {
                                 home.delete()
 
                                 player.onOwnThread {
                                     player.playYesSound()
-                                    player.sendText {
-                                        appendSuccessPrefix()
-                                        success("Das Home ")
-                                        variableValue(home.name)
-                                        success(" wurde gelöscht.")
-                                    }
+                                    player.sendTranslated("odyssey.home.deleted", "home" to home.name)
 
                                     homeListView.open(player)
                                 }
@@ -62,7 +55,7 @@ object HomeDeleteDialog {
                 }
 
                 no {
-                    label { text("Abbrechen") }
+                    label(translate(language, "odyssey.home.dialog.cancel"))
                     action {
                         playerCallback { player ->
                             player.playNoSound()

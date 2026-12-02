@@ -1,6 +1,7 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.lobby
 
 import dev.slne.surf.api.paper.event.register
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.content.Npcs
 import dev.slne.surf.odyssey.runtime.paper.content.OdysseyContent
 import dev.slne.surf.odyssey.runtime.paper.content.Stations
@@ -18,7 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin
 /** Plugin of the lobby hub server: the network's entry point with the double jump. */
 class LobbyHubPlugin : HubPlugin() {
     /** Shown to players as "Lobby". */
-    override val worldDisplayName = Component.text("Lobby")
+    override val worldDisplayName: Component = odysseyText("odyssey.hub.world.lobby")
 
     /** The progression content of the network. */
     override val content = OdysseyContent

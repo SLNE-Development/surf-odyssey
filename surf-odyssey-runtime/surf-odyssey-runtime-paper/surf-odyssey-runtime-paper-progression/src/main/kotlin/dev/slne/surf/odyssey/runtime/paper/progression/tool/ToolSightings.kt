@@ -2,8 +2,9 @@ package dev.slne.surf.odyssey.runtime.paper.progression.tool
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.messages.adventure.buildText
 import dev.slne.surf.odyssey.core.common.progression.ProgressionBridge
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.core.common.progression.ToolSightingResult
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionPermissions
@@ -61,16 +62,15 @@ class SightingReporter(
             }
             ToolSightingResult.DUPLICATE_SUSPECTED -> {
                 logger.warning("Tool $tool ($toolId) is suspected to be duplicated: held by $holderName ($holderId) on $server")
-                notifyAdmins(buildText {
-                    appendWarningPrefix()
-                    warning("Werkzeug ")
-                    variableValue(tool.toString())
-                    warning(" ($toolId) ist vermutlich dupliziert: gesehen bei ")
-                    variableValue(holderName)
-                    warning(" auf ")
-                    variableValue(server)
-                    warning(".")
-                })
+                notifyAdmins(
+                    odysseyText(
+                        "odyssey.tool.duplicate",
+                        "tool" to tool.toString(),
+                        "id" to toolId,
+                        "player" to holderName,
+                        "server" to server
+                    )
+                )
             }
         }
     }
@@ -98,7 +98,7 @@ class ToolSightings(
         logger = plugin.logger,
         notifyAdmins = { message ->
             plugin.server.onlinePlayers.filter { it.hasPermission(ProgressionPermissions.ADMIN) }
-                .forEach { it.sendMessage(message) }
+                .forEach { it.sendMessage(message.localized(it)) }
         },
         onFailure = { Progression.reportFailure(plugin.logger, "report a tool sighting", it) },
     )

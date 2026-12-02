@@ -1,5 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.content.quests
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.content.Items
 import dev.slne.surf.odyssey.runtime.paper.content.Npcs
 import dev.slne.surf.odyssey.runtime.paper.content.Recipes
@@ -15,8 +16,10 @@ import dev.slne.surf.odyssey.runtime.paper.progression.definition.reward.Currenc
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.reward.RecipeReward
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.reward.TitleReward
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.reward.ToolReward
-import net.kyori.adventure.text.Component.text
 import org.bukkit.Material
+
+/** Returns the translation key [suffix] of the lighthouse questline. */
+private fun key(suffix: String): String = questKey(Quests.LEUCHTFEUER_ID, suffix)
 
 /**
  * Defines the lighthouse questline, offered by Brina in four steps:
@@ -31,25 +34,25 @@ import org.bukkit.Material
  * early can be picked up again.
  */
 internal fun leuchtfeuer(): QuestDefinition = quest(Quests.LEUCHTFEUER_ID, QuestType.MAIN, Npcs.BRINA) {
-    title = text("Das erloschene Leuchtfeuer")
-    description = text("Das Leuchtfeuer ist dunkel und der Wärter verschwunden. Brina braucht Hilfe.")
+    title = odysseyText(key("title"))
+    description = odysseyText(key("description"))
     offerNode = "b1"
 
     step(1, Npcs.OLEK, "o1") {
-        description = text("Sprich mit Olek am Steg")
+        description = odysseyText(key("step1"))
         talkTo(Npcs.OLEK, "o1")
     }
     step(1, Npcs.OLEK, "o5") {
-        description = text("Fange 5 Lachse im Eissee (nachts beißen sie)")
+        description = odysseyText(key("step2"))
         fish(5, material = Material.SALMON, regionId = "north_lake")
         reward(RecipeReward(Recipes.BAIT_WORM))
     }
     step(1, Npcs.MIRA, "m1") {
-        description = text("Bring 12 Tintensäcke")
+        description = odysseyText(key("step3"))
         deliver(Material.INK_SAC.ref, 12, Npcs.MIRA)
     }
     step(1, Npcs.YSA, "y1") {
-        description = text("Bring 3 Lampenöl")
+        description = odysseyText(key("step4"))
         deliver(Items.LANTERN_OIL.ref, 3, Npcs.YSA)
     }
 
@@ -60,96 +63,96 @@ internal fun leuchtfeuer(): QuestDefinition = quest(Quests.LEUCHTFEUER_ID, Quest
 
     node("b1", Npcs.BRINA) {
         mood = "worried"
-        say("Drei Nächte schon ist das Leuchtfeuer dunkel. Zwei Kutter sind auf den Klippen zerschellt. Und der Wärter? Spurlos weg.")
-        reply("Was ist mit dem Wärter passiert?", "Nachfragen", NodeAction.Goto("b2"))
-        reply("Ich bringe das Feuer wieder zum Brennen.", "Quest annehmen", NodeAction.AcceptQuest("b3"), AnswerKind.ACCEPT)
-        leave("Nicht mein Problem.")
+        say(key("b1.text"))
+        reply(key("b1.reply1"), Hints.ASK, NodeAction.Goto("b2"))
+        reply(key("b1.reply2"), Hints.ACCEPT, NodeAction.AcceptQuest("b3"), AnswerKind.ACCEPT)
+        leave(key("b1.leave"))
     }
     node("b2", Npcs.BRINA) {
         mood = "worried"
-        say("Er hat von Lichtern unter dem Wasser geredet. Olek, der alte Fischer am Steg, war der Letzte, der ihn gesehen hat.")
-        reply("Ich rede mit Olek.", "Quest annehmen", NodeAction.AcceptQuest("b3"), AnswerKind.ACCEPT)
-        reply("Lichter unter Wasser? Klingt nach Seemannsgarn.", "Zurück", NodeAction.Goto("b1"))
+        say(key("b2.text"))
+        reply(key("b2.reply1"), Hints.ACCEPT, NodeAction.AcceptQuest("b3"), AnswerKind.ACCEPT)
+        reply(key("b2.reply2"), Hints.BACK, NodeAction.Goto("b1"))
     }
     node("b3", Npcs.BRINA) {
         mood = "happy"
-        say("Gut. Sprich mit Olek am Steg. Und nimm eine Laterne mit, die Nächte hier sind schwärzer als Tinte.")
-        leave("Ich mache mich auf den Weg.")
+        say(key("b3.text"))
+        leave(key("b3.leave"))
     }
 
     node("o1", Npcs.OLEK) {
-        say("Der Wärter? Ja. Er ist mit meinem Boot raus, Richtung Seufzerriff. Ohne Karte. Kein Mensch fährt da ohne Karte.")
-        reply("Wer hat denn eine Karte?", "Nachfragen", NodeAction.CompleteTalk("o2"))
-        reply("Dann fahre ich eben ohne Karte raus.", "Nachfragen", NodeAction.Goto("o3"))
-        reply("Du hast mir schon von Mira erzählt.", "Weiter", NodeAction.TurnIn("o4"))
-        leave("Ich muss los.")
+        say(key("o1.text"))
+        reply(key("o1.reply1"), Hints.ASK, NodeAction.CompleteTalk("o2"))
+        reply(key("o1.reply2"), Hints.ASK, NodeAction.Goto("o3"))
+        reply(key("o1.reply3"), Hints.CONTINUE, NodeAction.TurnIn("o4"))
+        leave(key("o1.leave"))
     }
     node("o3", Npcs.OLEK) {
-        say("Ohne Karte? Bestimmt nicht. Das Riff hat schon bessere Seeleute gefressen als dich.")
-        reply("Schon gut. Wer hat denn eine Karte?", "Nachfragen", NodeAction.CompleteTalk("o2"))
+        say(key("o3.text"))
+        reply(key("o3.reply1"), Hints.ASK, NodeAction.CompleteTalk("o2"))
     }
     node("o2", Npcs.OLEK) {
-        say("Mira, die Kartografin oben am Hang. Aber sie gibt nichts umsonst.")
-        reply("Dann gehe ich zu Mira.", "Weiter", NodeAction.TurnIn("o4"))
+        say(key("o2.text"))
+        reply(key("o2.reply1"), Hints.CONTINUE, NodeAction.TurnIn("o4"))
     }
     node("o4", Npcs.OLEK) {
-        say("Halt, nicht so schnell. Erst hilfst du mir: Mein Netz ist leer, und meine Knie wollen nicht mehr. Fang mir fünf Lachse, dann zeig ich dir, wie man Köder bindet.")
-        leave("Fünf Lachse, kein Problem.")
+        say(key("o4.text"))
+        leave(key("o4.leave"))
     }
     node("o5", Npcs.OLEK) {
-        say("Und? Beißen sie? Fünf Lachse, nicht einer weniger.")
-        reply("Fünf Lachse, gefangen.", "Abschließen", NodeAction.TurnIn("o6"))
-        leave("Ich bin noch dabei.")
+        say(key("o5.text"))
+        reply(key("o5.reply1"), Hints.COMPLETE, NodeAction.TurnIn("o6"))
+        leave(key("o5.leave"))
     }
     node("o6", Npcs.OLEK) {
         mood = "happy"
-        say("Prachtkerle! Pass auf: zwei Halme Weizen, ein Streifen Kelp, und die Fische beißen wie verrückt. Jetzt aber ab zu Mira, oben am Hang.")
-        leave("Danke, Olek.")
+        say(key("o6.text"))
+        leave(key("o6.leave"))
     }
 
     node("m1", Npcs.MIRA) {
         mood = "thinking"
-        say("Olek schickt dich? Das Riff verschiebt sich mit jeder Flut. Meine Karte ist zwei Wochen alt, also schon fast falsch.")
-        reply("Dann zeichne mir eine neue.", "Nachfragen", NodeAction.Goto("m2"))
-        reply("Die Tinte hast du schon. Ist die Karte fertig?", "Weiter", NodeAction.TurnIn("m4"))
-        leave("Ich komme später wieder.")
+        say(key("m1.text"))
+        reply(key("m1.reply1"), Hints.ASK, NodeAction.Goto("m2"))
+        reply(key("m1.reply2"), Hints.CONTINUE, NodeAction.TurnIn("m4"))
+        leave(key("m1.leave"))
     }
     node("m2", Npcs.MIRA) {
-        meta = text("Mira braucht 12 Tintensäcke.")
-        say("Bring mir die Tinte, dann zeichne ich dir den Weg. Und wenn du da draußen Lichter siehst: nicht folgen.")
-        reply("Hier sind zwölf Tintensäcke.", "Abgeben", NodeAction.DeliverItems("m3"))
-        leave("Ich besorge die Tinte.")
+        meta = odysseyText(key("m2.meta"))
+        say(key("m2.text"))
+        reply(key("m2.reply1"), Hints.HAND_IN, NodeAction.DeliverItems("m3"))
+        leave(key("m2.leave"))
     }
     node("m3", Npcs.MIRA) {
         mood = "thinking"
-        say("Zwölf Säcke, sauber gezählt. Gib mir einen Moment. So: das Riff, die Strömung, und hier unten im Süden wohnt Ysa.")
-        reply("Gib mir die Karte.", "Weiter", NodeAction.TurnIn("m4"))
+        say(key("m3.text"))
+        reply(key("m3.reply1"), Hints.CONTINUE, NodeAction.TurnIn("m4"))
     }
     node("m4", Npcs.MIRA) {
-        say("Ysa ist Gezeitenruferin. Wenn jemand weiß, was da unten leuchtet, dann sie. Und denk dran: nicht folgen.")
-        leave("Ich gehe nach Süden.")
+        say(key("m4.text"))
+        leave(key("m4.leave"))
     }
 
     node("y1", Npcs.YSA) {
         mood = "mystic"
-        say("Du hast die Lichter gesehen? Dann weißt du, warum das Feuer erlosch. Bring mir drei Flaschen Lampenöl, und ich entzünde es neu.")
-        reply("Hier ist das Lampenöl.", "Abgeben", NodeAction.DeliverItems("y3"))
-        reply("Was sind das für Lichter?", "Nachfragen", NodeAction.Goto("y4"))
-        reply("Das Öl hast du schon. Entzünde das Feuer.", "Weiter", NodeAction.TurnIn("y2"))
-        leave("Ich hole das Öl.")
+        say(key("y1.text"))
+        reply(key("y1.reply1"), Hints.HAND_IN, NodeAction.DeliverItems("y3"))
+        reply(key("y1.reply2"), Hints.ASK, NodeAction.Goto("y4"))
+        reply(key("y1.reply3"), Hints.CONTINUE, NodeAction.TurnIn("y2"))
+        leave(key("y1.leave"))
     }
     node("y4", Npcs.YSA) {
         mood = "mystic"
-        say("Laternen der Ertrunkenen. Sie locken Boote auf das Riff, wenn das Feuer schweigt. Brennt es, bleiben sie unten.")
-        reply("Verstehe.", "Zurück", NodeAction.Goto("y1"))
+        say(key("y4.text"))
+        reply(key("y4.reply1"), Hints.BACK, NodeAction.Goto("y1"))
     }
     node("y3", Npcs.YSA) {
-        say("Drei Flaschen. Das genügt für viele Nächte.")
-        reply("Entzünde das Feuer.", "Abschließen", NodeAction.TurnIn("y2"))
+        say(key("y3.text"))
+        reply(key("y3.reply1"), Hints.COMPLETE, NodeAction.TurnIn("y2"))
     }
     node("y2", Npcs.YSA) {
         mood = "mystic"
-        say("Hörst du? Das Meer ist still. Das Leuchtfeuer brennt wieder.")
-        leave("Endlich.")
+        say(key("y2.text"))
+        leave(key("y2.leave"))
     }
 }

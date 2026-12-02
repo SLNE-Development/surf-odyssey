@@ -5,17 +5,17 @@ import dev.slne.surf.odyssey.runtime.paper.progression.operation.OperationOutcom
 /**
  * A hint shown to the player in chat when a quest action in a conversation did not go through.
  *
- * @property text the German player text
+ * @property key the translation key of the player text
  */
-enum class ConversationHint(val text: String) {
+enum class ConversationHint(val key: String) {
     /** The action was refused, for example because the quest is no longer offered or an objective is open. */
-    REFUSED("Das geht gerade nicht."),
+    REFUSED("odyssey.conversation.refused"),
 
     /** The player lacks items the action takes. */
-    MISSING_ITEMS("Dir fehlen noch Gegenstände."),
+    MISSING_ITEMS("odyssey.conversation.missing-items"),
 
     /** The progression service or the player's progression is not available. */
-    UNAVAILABLE("Das ist gerade nicht verfügbar."),
+    UNAVAILABLE("odyssey.conversation.unavailable"),
 }
 
 /** What a conversation does after a quest action ended. */

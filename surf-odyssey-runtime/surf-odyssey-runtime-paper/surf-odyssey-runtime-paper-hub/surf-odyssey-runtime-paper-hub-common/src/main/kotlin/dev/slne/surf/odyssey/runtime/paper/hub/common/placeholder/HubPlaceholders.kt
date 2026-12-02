@@ -1,5 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.placeholder
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import dev.slne.surf.odyssey.runtime.paper.hub.common.region.PlayerRegionTracker
 import dev.slne.surf.odyssey.runtime.paper.progression.menu.ProgressionPlaceholders
@@ -20,12 +21,15 @@ object HubPlaceholders {
     /** Registers the tags for [hub]. */
     fun register(hub: HubPlugin) {
         expansion = ProgressionPlaceholders.tags(Expansion.builder("odyssey"))
-            .audiencePlaceholder(Player::class.java, "world") { _, _, _ -> Tag.selfClosingInserting(hub.worldDisplayName) }
+            .audiencePlaceholder(Player::class.java, "world") { player, _, _ ->
+                Tag.selfClosingInserting(hub.worldDisplayName.localized(player))
+            }
             .audiencePlaceholder(Player::class.java, "region_name") { player, _, _ ->
-                Tag.selfClosingInserting(PlayerRegionTracker.regionOf(player)?.displayName ?: Component.empty())
+                Tag.selfClosingInserting(PlayerRegionTracker.regionOf(player)?.displayName?.localized(player) ?: Component.empty())
             }
             .audiencePlaceholder(Player::class.java, "region") { player, _, _ ->
-                Tag.selfClosingInserting(RegionDisplay.combined(hub.worldDisplayName, PlayerRegionTracker.regionOf(player)?.displayName))
+                val combined = RegionDisplay.combined(hub.worldDisplayName, PlayerRegionTracker.regionOf(player)?.displayName)
+                Tag.selfClosingInserting(combined.localized(player))
             }
             .build()
             .also { it.register() }

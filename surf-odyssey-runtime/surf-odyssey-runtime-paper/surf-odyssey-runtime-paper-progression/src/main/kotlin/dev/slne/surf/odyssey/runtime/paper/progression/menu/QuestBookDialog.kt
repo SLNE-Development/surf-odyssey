@@ -7,6 +7,10 @@ import dev.slne.surf.api.paper.dialog.base
 import dev.slne.surf.api.paper.dialog.builder.actionButton
 import dev.slne.surf.api.paper.dialog.dialog
 import dev.slne.surf.api.paper.dialog.type
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translatePlain
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playYesSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
@@ -21,14 +25,15 @@ import java.time.Duration
 /**
  * The quest book: the active quests of the player with their current step and counts, the recurring quests of the
  * current periods with their remaining time, and the completed quests. Each active quest can be tracked, and
- * abandonable ones can be abandoned after a confirmation. The dialog is built for each show.
+ * abandonable ones can be abandoned after a confirmation. The dialog is built for each show, in the player's
+ * language.
  */
 object QuestBookDialog {
     /** The width of the text blocks of the dialog. */
     private const val TEXT_WIDTH = 300
 
-    /** The title of the dialog. */
-    private const val TITLE = "Auftragsbuch"
+    /** The key of the title of the dialog. */
+    private const val TITLE = "odyssey.quest-book.title"
 
     /**
      * Shows the quest book to [player], or a notice that it is not available while the progression service or the
@@ -41,69 +46,70 @@ object QuestBookDialog {
             showUnavailable(player, TITLE)
             return
         }
-        player.showDialog(build(QuestBookEntries.build(runtime.registry, progression.state, runtime.clock.instant())))
+        val book = QuestBookEntries.build(runtime.registry, progression.state, runtime.clock.instant())
+        player.showDialog(build(player.language(), book))
     }
 
-    /** Builds the quest book dialog showing [book]. */
-    private fun build(book: QuestBookSections): Dialog = dialog {
+    /** Builds the quest book dialog showing [book] in [language]. */
+    private fun build(language: String, book: QuestBookSections): Dialog = dialog {
         base {
-            title { primary(TITLE) }
+            title(translate(language, TITLE))
             body {
-                plainMessage(TEXT_WIDTH) { activeSection(book.active) }
-                plainMessage(TEXT_WIDTH) { recurringSection(book.recurring) }
-                plainMessage(TEXT_WIDTH) { completedSection(book) }
+                plainMessage(TEXT_WIDTH) { activeSection(language, book.active) }
+                plainMessage(TEXT_WIDTH) { recurringSection(language, book.recurring) }
+                plainMessage(TEXT_WIDTH) { completedSection(language, book) }
             }
         }
-        val buttons = book.active.flatMap(::buttonsOf)
+        val buttons = book.active.flatMap { buttonsOf(language, it) }
+        val close = translate(language, "odyssey.quest-book.close")
         type {
             if (buttons.isEmpty()) {
-                notice { label { spacer("Schließen") } }
+                notice { label(close) }
             } else {
                 multiAction(buttons) {
                     columns(2)
-                    exitAction { label { spacer("Schließen") } }
+                    exitAction { label(close) }
                 }
             }
         }
     }
 
-    /** Builds the "Verfolgen" button of [entry] unless it is tracked, and its "Abbrechen" button if it is abandonable. */
-    private fun buttonsOf(entry: ActiveQuestEntry): List<ActionButton> = buildList {
+    /** Builds the track button of [entry] unless it is tracked, and its abandon button if it is abandonable. */
+    private fun buttonsOf(language: String, entry: ActiveQuestEntry): List<ActionButton> = buildList {
+        val title = entry.quest.title.localized(language)
         if (!entry.tracked) {
             add(actionButton {
-                label { text("Verfolgen: "); append(entry.quest.title) }
+                label(translate(language, "odyssey.quest-book.track", "quest" to title))
                 action { playerCallback { player -> track(player, entry.quest) } }
             })
         }
         if (entry.abandonable) {
             add(actionButton {
-                label { error("Abbrechen: "); append(entry.quest.title) }
-                action { playerCallback { player -> player.showDialog(confirmAbandon(entry.quest)) } }
+                label(translate(language, "odyssey.quest-book.abandon", "quest" to title))
+                action { playerCallback { player -> player.showDialog(confirmAbandon(language, entry.quest)) } }
             })
         }
     }
 
-    /** Builds the dialog that asks whether [quest] should really be abandoned. */
-    private fun confirmAbandon(quest: QuestDefinition): Dialog = dialog {
+    /** Builds the dialog that asks in [language] whether [quest] should really be abandoned. */
+    private fun confirmAbandon(language: String, quest: QuestDefinition): Dialog = dialog {
         base {
-            title { error("Quest abbrechen") }
+            title(translate(language, "odyssey.quest-book.abandon.title"))
             body {
-                plainMessage(TEXT_WIDTH) {
-                    text("Möchtest du ")
-                    append(quest.title)
-                    text(" wirklich abbrechen? ")
-                    error("Fortschritt geht verloren.")
-                }
+                plainMessage(
+                    translate(language, "odyssey.quest-book.abandon.question", "quest" to quest.title.localized(language)),
+                    TEXT_WIDTH
+                )
             }
         }
         type {
             confirmation {
                 yes {
-                    label { error("Abbrechen") }
+                    label(translate(language, "odyssey.quest-book.abandon.confirm"))
                     action { playerCallback { player -> abandon(player, quest) } }
                 }
                 no {
-                    label { text("Zurück") }
+                    label(translate(language, "odyssey.quest-book.abandon.back"))
                     action {
                         playerCallback { player ->
                             player.playNoSound()
@@ -128,23 +134,23 @@ object QuestBookDialog {
         show(player)
     }
 
-    /** Appends the section of the active quests. */
-    private fun SurfComponentBuilder.activeSection(active: List<ActiveQuestEntry>) {
-        primary("Aktiv")
+    /** Appends the section of the active quests in [language]. */
+    private fun SurfComponentBuilder.activeSection(language: String, active: List<ActiveQuestEntry>) {
+        append(translate(language, "odyssey.quest-book.active"))
         if (active.isEmpty()) {
             appendNewline()
-            spacer("Keine aktiven Quests.")
+            append(translate(language, "odyssey.quest-book.active.empty"))
         }
         active.forEach { entry ->
             appendNewline()
-            typeLabel(entry.quest.type)
+            typeLabel(language, entry.quest.type)
             appendSpace()
-            append(entry.quest.title)
-            if (entry.tracked) success(" (verfolgt)")
+            append(entry.quest.title.localized(language))
+            if (entry.tracked) append(translate(language, "odyssey.quest-book.tracked"))
             val step = entry.quest.steps[entry.progress.step]
             appendNewline()
             spacer("  ")
-            append(step.description)
+            append(step.description.localized(language))
             entry.progress.counts.forEachIndexed { index, count ->
                 spacer(" · ")
                 variableValue("$count/${step.objectives[index].amount}")
@@ -152,63 +158,61 @@ object QuestBookDialog {
         }
     }
 
-    /** Appends the section of the recurring quests. */
-    private fun SurfComponentBuilder.recurringSection(recurring: List<RecurringQuestEntry>) {
-        primary("Wiederkehrend")
+    /** Appends the section of the recurring quests in [language]. */
+    private fun SurfComponentBuilder.recurringSection(language: String, recurring: List<RecurringQuestEntry>) {
+        append(translate(language, "odyssey.quest-book.recurring"))
         if (recurring.isEmpty()) {
             appendNewline()
-            spacer("Keine wiederkehrenden Quests.")
+            append(translate(language, "odyssey.quest-book.recurring.empty"))
         }
         recurring.forEach { entry ->
             appendNewline()
-            typeLabel(entry.quest.type)
+            typeLabel(language, entry.quest.type)
             appendSpace()
-            append(entry.quest.title)
+            append(entry.quest.title.localized(language))
             spacer(" · ")
-            when (entry.status) {
-                RecurringStatus.OPEN -> info("Offen")
-                RecurringStatus.ACTIVE -> warning("Aktiv")
-                RecurringStatus.COMPLETED -> success("Abgeschlossen")
-            }
-            spacer(" · noch ")
-            variableValue(formatRemaining(entry.remaining))
+            append(
+                translate(
+                    language,
+                    when (entry.status) {
+                        RecurringStatus.OPEN -> "odyssey.quest-book.status.open"
+                        RecurringStatus.ACTIVE -> "odyssey.quest-book.status.active"
+                        RecurringStatus.COMPLETED -> "odyssey.quest-book.status.completed"
+                    }
+                )
+            )
+            append(translate(language, "odyssey.quest-book.remaining", "time" to formatRemaining(language, entry.remaining)))
         }
     }
 
-    /** Appends the section of the completed quests. */
-    private fun SurfComponentBuilder.completedSection(book: QuestBookSections) {
-        primary("Abgeschlossen")
-        spacer(" (")
-        variableValue(book.completedCount)
-        spacer(")")
+    /** Appends the section of the completed quests in [language]. */
+    private fun SurfComponentBuilder.completedSection(language: String, book: QuestBookSections) {
+        append(translate(language, "odyssey.quest-book.completed", "count" to book.completedCount))
         book.recentlyCompleted.forEach { quest ->
             appendNewline()
-            typeLabel(quest.type)
+            typeLabel(language, quest.type)
             appendSpace()
-            append(quest.title)
+            append(quest.title.localized(language))
         }
     }
 
-    /** Appends the name of [type] in the color of its kind. */
-    private fun SurfComponentBuilder.typeLabel(type: QuestType) {
-        when (type) {
-            QuestType.MAIN -> warning("[Hauptquest]")
-            QuestType.SIDE -> info("[Nebenquest]")
-            QuestType.DAILY -> success("[Täglich]")
-            QuestType.WEEKLY -> success("[Wöchentlich]")
-            QuestType.MONTHLY -> success("[Monatlich]")
-        }
+    /** Appends the name of [type] in [language], in the color of its kind. */
+    private fun SurfComponentBuilder.typeLabel(language: String, type: QuestType) {
+        append(translate(language, "odyssey.quest.type.${type.name.lowercase()}"))
     }
 
-    /** Formats [remaining] as days and hours, or hours and minutes below one day, for example `14 Std. 5 Min.`. */
-    private fun formatRemaining(remaining: Duration): String {
+    /**
+     * Formats [remaining] in [language] as days and hours, or hours and minutes below one day, for example
+     * `14 Std. 5 Min.`.
+     */
+    private fun formatRemaining(language: String, remaining: Duration): String {
         val minutes = remaining.toMinutes().coerceAtLeast(0)
         val days = minutes / (24 * 60)
         val hours = minutes / 60 % 24
         return when {
-            days > 0 -> "$days T. $hours Std."
-            hours > 0 -> "$hours Std. ${minutes % 60} Min."
-            else -> "${minutes % 60} Min."
+            days > 0 -> translatePlain(language, "odyssey.time.days-hours", "days" to days, "hours" to hours)
+            hours > 0 -> translatePlain(language, "odyssey.time.hours-minutes", "hours" to hours, "minutes" to minutes % 60)
+            else -> translatePlain(language, "odyssey.time.minutes", "minutes" to minutes % 60)
         }
     }
 }

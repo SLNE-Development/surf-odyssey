@@ -1,7 +1,5 @@
 package dev.slne.surf.odyssey.runtime.paper.common.menu.trade.view
 
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.builder.buildItem
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
@@ -14,7 +12,6 @@ import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconColor
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconType
 import dev.slne.surf.api.paper.inventory.framework.view.icon.viewIcon
 import dev.slne.surf.api.paper.inventory.framework.modifyConfig
-import dev.slne.surf.api.paper.inventory.framework.titleBuilder
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.blockColumn
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.blockRow
 import dev.slne.surf.api.paper.inventory.framework.view.containerDefaults
@@ -24,6 +21,10 @@ import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
 import dev.slne.surf.api.paper.inventory.framework.view.settings
 import dev.slne.surf.api.paper.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.paper.inventory.framework.view.surfView
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
+import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.loreLines
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playGeneralClickSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.plugin
@@ -33,6 +34,7 @@ import dev.slne.surf.odyssey.runtime.paper.common.trade.TradeManager
 import dev.slne.surf.odyssey.runtime.paper.common.trade.TradePhase
 import dev.slne.surf.odyssey.runtime.paper.common.trade.TradeSession
 import dev.slne.surf.odyssey.runtime.paper.common.trade.hasRoomFor
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translatePlain
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -46,7 +48,7 @@ private const val PARTNER_COLUMN_OFFSET = 5
 
 private const val REFRESH_TICKS = 5L
 
-val tradeView: AbstractSurfView = surfView("Handel") {
+val tradeView: AbstractSurfView = surfView("Handel") { // German fallback, the title is translated per viewer in onOpen
     settings {
         rows(ViewRows.SIX)
         navigateBackOnOutsideClick(false)
@@ -59,13 +61,15 @@ val tradeView: AbstractSurfView = surfView("Handel") {
     }
 
     onOpen {
-        val partner = TradeManager.sessionOf(player.uniqueId)?.partnerOf(player.uniqueId) ?: return@onOpen
+        val partner = TradeManager.sessionOf(player.uniqueId)?.partnerOf(player.uniqueId)
+        val title = if (partner == null) {
+            player.translate("odyssey.trade.menu.title")
+        } else {
+            player.translate("odyssey.trade.menu.title-with", "player" to partner.name)
+        }
 
         modifyConfig {
-            titleBuilder {
-                primary("Handel mit ")
-                variableValue(partner.name)
-            }
+            title(title)
         }
     }
 
@@ -73,6 +77,7 @@ val tradeView: AbstractSurfView = surfView("Handel") {
         val render = this
         val viewer = player
         val me = viewer.uniqueId
+        val language = viewer.language()
 
         val session = TradeManager.sessionOf(me)
         val side = session?.sideOf(me)
@@ -92,6 +97,10 @@ val tradeView: AbstractSurfView = surfView("Handel") {
             REFRESH_TICKS,
             REFRESH_TICKS
         )
+
+        val ownEmptySlotItem = ownEmptySlotItem(language)
+        val partnerEmptySlotItem = partnerEmptySlotItem(language)
+        val you = translatePlain(language, "odyssey.trade.menu.you")
 
         for (row in 1..GRID_SIZE) {
             for (column in 1..GRID_SIZE) {
@@ -113,15 +122,15 @@ val tradeView: AbstractSurfView = surfView("Handel") {
         }
 
         slot(GRID_SIZE + 1, 2) {
-            onItemRender { item = readyStatusItem(session.isReady(me), "Du") }
+            onItemRender { item = readyStatusItem(language, session.isReady(me), you) }
         }
 
         slot(GRID_SIZE + 1, 8) {
-            onItemRender { item = readyStatusItem(session.isReady(partner.uuid), partner.name) }
+            onItemRender { item = readyStatusItem(language, session.isReady(partner.uuid), partner.name) }
         }
 
         slot(6, 1) {
-            withItem(cancelItem)
+            withItem(cancelItem(language))
             onItemClick {
                 playGeneralClickSound()
                 TradeManager.cancel(viewer, TradeCancelReason.CLOSED)
@@ -130,11 +139,11 @@ val tradeView: AbstractSurfView = surfView("Handel") {
         }
 
         slot(6, 4) {
-            withItem(headItem(me, "Du"))
+            withItem(headItem(me, you))
         }
 
         slot(6, 5) {
-            onItemRender { item = readyButtonItem(session, me) }
+            onItemRender { item = readyButtonItem(language, session, me) }
             onItemClick {
                 playGeneralClickSound()
                 toggleReady(viewer, session)
@@ -147,7 +156,7 @@ val tradeView: AbstractSurfView = surfView("Handel") {
         }
 
         slot(6, 9) {
-            withItem(helpItem)
+            withItem(helpItem(language))
         }
     }
 
@@ -163,10 +172,7 @@ private fun takeBack(viewer: Player, session: TradeSession, index: Int) {
 
     session.restoreItem(viewer.uniqueId, index, leftover)
     viewer.playNoSound()
-    viewer.sendText {
-        appendErrorPrefix()
-        error("Dein Inventar ist voll.")
-    }
+    viewer.sendTranslated("odyssey.trade.inventory-full")
 }
 
 private fun toggleReady(viewer: Player, session: TradeSession) {
@@ -179,62 +185,49 @@ private fun toggleReady(viewer: Player, session: TradeSession) {
 
     if (!viewer.hasRoomFor(session.offerItems(session.partnerOf(me).uuid))) {
         viewer.playNoSound()
-        viewer.sendText {
-            appendErrorPrefix()
-            error("Dein Inventar hat nicht genug Platz für das Angebot deines Partners.")
-        }
+        viewer.sendTranslated("odyssey.trade.no-room")
         return
     }
 
     if (!session.setReady(me, true, System.currentTimeMillis())) {
         viewer.playNoSound()
-        viewer.sendText {
-            appendErrorPrefix()
-            error("Es wurde noch nichts angeboten.")
-        }
+        viewer.sendTranslated("odyssey.trade.nothing-offered")
     }
 }
 
-private fun readyButtonItem(session: TradeSession, viewer: java.util.UUID): ItemStack {
+private fun readyButtonItem(language: String, session: TradeSession, viewer: java.util.UUID): ItemStack {
     if (session.phase == TradePhase.COUNTDOWN) {
         val seconds = ceil((session.countdownEndsAt - System.currentTimeMillis()) / 1000.0).toInt().coerceAtLeast(1)
 
         return viewIcon(ViewIconType.RELOAD, ViewIconColor.YELLOW) {
-            displayName {
-                warning("Handel in ")
-                variableValue("${seconds}s")
-            }
-
-            buildLore {
-                emptyLine()
-                line { spacer("Klicke, um abzubrechen".toSmallCaps()) }
-                emptyLine()
-            }
+            displayName { append(translate(language, "odyssey.trade.menu.countdown", "seconds" to seconds)) }
+            buildLore { loreLines(language, "odyssey.trade.menu.countdown.lore") }
         }
     }
 
     if (session.isReady(viewer)) {
         return viewIcon(ViewIconType.CHECK, ViewIconColor.YELLOW) {
-            displayName { warning("Warte auf deinen Partner") }
-
-            buildLore {
-                emptyLine()
-                line { spacer("Klicke, um nicht mehr bereit zu sein".toSmallCaps()) }
-                emptyLine()
-            }
+            displayName { append(translate(language, "odyssey.trade.menu.waiting")) }
+            buildLore { loreLines(language, "odyssey.trade.menu.waiting.lore") }
         }
     }
 
-    return readyItem
+    return readyItem(language)
 }
 
-private fun readyStatusItem(ready: Boolean, name: String): ItemStack {
+private fun readyStatusItem(language: String, ready: Boolean, name: String): ItemStack {
     return viewIcon(
         if (ready) ViewIconType.CHECK else ViewIconType.CROSS,
         if (ready) ViewIconColor.GREEN else ViewIconColor.RED
     ) {
         displayName {
-            if (ready) success("$name: Bereit") else error("$name: Nicht bereit")
+            append(
+                translate(
+                    language,
+                    if (ready) "odyssey.trade.menu.ready-status" else "odyssey.trade.menu.not-ready-status",
+                    "name" to name
+                )
+            )
         }
     }
 }
@@ -246,52 +239,26 @@ private fun headItem(uuid: java.util.UUID, name: String): ItemStack {
     }
 }
 
-
-private val ownEmptySlotItem = buildItem(Material.GRAY_STAINED_GLASS_PANE) {
-    displayName { spacer("Freier Platz") }
-
-    buildLore {
-        emptyLine()
-        line { spacer("Klicke ein Item in deinem Inventar an".toSmallCaps()) }
-        emptyLine()
-    }
+private fun ownEmptySlotItem(language: String) = buildItem(Material.GRAY_STAINED_GLASS_PANE) {
+    displayName { append(translate(language, "odyssey.trade.menu.free-slot")) }
+    buildLore { loreLines(language, "odyssey.trade.menu.free-slot.lore") }
 }
 
-private val partnerEmptySlotItem = buildItem(Material.GRAY_STAINED_GLASS_PANE) {
-    displayName { spacer("Noch nichts angeboten") }
+private fun partnerEmptySlotItem(language: String) = buildItem(Material.GRAY_STAINED_GLASS_PANE) {
+    displayName { append(translate(language, "odyssey.trade.menu.nothing-offered")) }
 }
 
-private val readyItem = viewIcon(ViewIconType.CHECK, ViewIconColor.GREEN) {
-    displayName { success("Bereit") }
-
-    buildLore {
-        emptyLine()
-        line { spacer("Sind beide bereit, startet der Handel".toSmallCaps()) }
-        line { spacer("nach einem kurzen Countdown".toSmallCaps()) }
-        emptyLine()
-    }
+private fun readyItem(language: String) = viewIcon(ViewIconType.CHECK, ViewIconColor.GREEN) {
+    displayName { append(translate(language, "odyssey.trade.menu.ready")) }
+    buildLore { loreLines(language, "odyssey.trade.menu.ready.lore") }
 }
 
-private val cancelItem = viewIcon(ViewIconType.ARROW_PREVIOUS, ViewIconColor.RED) {
-    displayName { error("Handel abbrechen") }
-
-    buildLore {
-        emptyLine()
-        line { spacer("Alle Items gehen zurück an ihre Besitzer".toSmallCaps()) }
-        emptyLine()
-    }
+private fun cancelItem(language: String) = viewIcon(ViewIconType.ARROW_PREVIOUS, ViewIconColor.RED) {
+    displayName { append(translate(language, "odyssey.trade.menu.cancel")) }
+    buildLore { loreLines(language, "odyssey.trade.menu.cancel.lore") }
 }
 
-private val helpItem = viewIcon(ViewIconType.QUESTION_MARK, ViewIconColor.WHITE) {
-    displayName { primary("So funktioniert der Handel") }
-
-    buildLore {
-        emptyLine()
-        line { spacer("Linksklick im Inventar: ganzer Stapel".toSmallCaps()) }
-        line { spacer("Rechtsklick im Inventar: ein Item".toSmallCaps()) }
-        line { spacer("Klick auf dein Angebot: zurücknehmen".toSmallCaps()) }
-        line { spacer("Jede Änderung setzt beide auf nicht bereit".toSmallCaps()) }
-        line { spacer("Das Fenster zu schließen bricht den Handel ab".toSmallCaps()) }
-        emptyLine()
-    }
+private fun helpItem(language: String) = viewIcon(ViewIconType.QUESTION_MARK, ViewIconColor.WHITE) {
+    displayName { append(translate(language, "odyssey.trade.menu.help")) }
+    buildLore { loreLines(language, "odyssey.trade.menu.help.lore") }
 }

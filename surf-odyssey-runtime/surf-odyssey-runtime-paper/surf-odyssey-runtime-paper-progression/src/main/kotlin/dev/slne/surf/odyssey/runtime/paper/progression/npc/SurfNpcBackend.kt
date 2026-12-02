@@ -7,6 +7,7 @@ import dev.slne.surf.npc.api.event.NpcInteractEvent
 import dev.slne.surf.npc.api.npc.rotation.NpcRotationType
 import dev.slne.surf.npc.api.npc.skin.NpcSkin
 import dev.slne.surf.npc.api.npc.skin.NpcSkinPart
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.npc.NpcDefinition
 import org.bukkit.Location
 import org.bukkit.entity.EntityType
@@ -50,7 +51,8 @@ class SurfNpcBackend(private val onInteract: (Player, SpawnedNpc) -> Unit) : Npc
         val uniqueName = "$NAME_PREFIX${definition.id}_${counter.incrementAndGet()}"
         SurfNpcApi.getNpc(uniqueName)?.let(SurfNpcApi::deleteNpc)
         SurfNpcApi.createNpc(
-            displayName = definition.name,
+            // One name plate for every viewer: the name in the default language
+            displayName = definition.name.localized(NAME_LANGUAGE),
             uniqueName = uniqueName,
             type = EntityType.MANNEQUIN,
             location = location,
@@ -89,5 +91,8 @@ class SurfNpcBackend(private val onInteract: (Player, SpawnedNpc) -> Unit) : Npc
     private companion object {
         /** Prefix of the unique surf-npc names of the NPCs of this backend. */
         const val NAME_PREFIX = "odyssey_"
+
+        /** The language of the name plates, which every viewer shares. */
+        const val NAME_LANGUAGE = "de"
     }
 }

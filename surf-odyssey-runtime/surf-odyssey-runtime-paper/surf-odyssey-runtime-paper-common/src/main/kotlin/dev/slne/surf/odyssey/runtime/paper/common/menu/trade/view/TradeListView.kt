@@ -2,18 +2,22 @@
 
 package dev.slne.surf.odyssey.runtime.paper.common.menu.trade.view
 
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.builder.buildItem
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.api.paper.builder.meta
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemRender
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.api.paper.inventory.framework.view.layoutTarget
 import dev.slne.surf.api.paper.inventory.framework.view.onClose
 import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
+import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.loreLines
 import dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPaginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.pagination
@@ -42,21 +46,27 @@ import kotlin.math.ceil
  * Lists the open trade requests of the viewer, received ones first. A left click accepts a received request, a right
  * click declines it and a click on a sent request withdraws it.
  */
-val tradeListView: AbstractPaginatedSurfView = paginatedSurfView("Handelsanfragen") {
+val tradeListView: AbstractPaginatedSurfView = paginatedSurfView("Handelsanfragen") { // German fallback, translated in onOpen
     settings {
         paginationViewRows(PaginationViewRows.THREE)
     }
 
     layoutTarget('H')
 
+    onOpen {
+        val title = player.translate("odyssey.trade.list.title")
+        modifyConfig { title(title) }
+    }
+
     pagination<TradeRequest> {
         computedSource { context -> TradeManager.requestsOf(context.player) }
         elementFactory { context, builder, _, request ->
             val viewer = context.player
             val received = request.receiver == viewer.uniqueId
+            val language = viewer.language()
 
             with(builder) {
-                onItemRender { item = requestItem(request, received) }
+                onItemRender { item = requestItem(language, request, received) }
 
                 onItemClick {
                     playGeneralClickSound()
@@ -131,43 +141,26 @@ private fun Player.onlinePartner(uuid: UUID): Player? {
 
     if (partner == null) {
         playNoSound()
-        sendText {
-            appendErrorPrefix()
-            error("Der Spieler ist nicht mehr online.")
-        }
+        sendTranslated("odyssey.trade.list.partner-offline")
     }
 
     return partner
 }
 
-/** The head of the other player of [request] with its direction, remaining time and click hints. */
-private fun requestItem(request: TradeRequest, received: Boolean): ItemStack {
+/** The head of the other player of [request] with its direction, remaining time and click hints in [language]. */
+private fun requestItem(language: String, request: TradeRequest, received: Boolean): ItemStack {
     val partnerUuid = if (received) request.sender else request.receiver
     val partnerName = if (received) request.senderName else request.receiverName
     val seconds = ceil((request.expiresAt - System.currentTimeMillis()) / 1000.0).toInt().coerceAtLeast(1)
+    val direction = if (received) "received" else "sent"
 
     return buildItem(Material.PLAYER_HEAD) {
         meta<SkullMeta> { owningPlayer = Bukkit.getOfflinePlayer(partnerUuid) }
         displayName { primary(partnerName) }
 
         buildLore {
-            emptyLine()
-            line {
-                if (received) info("Eingehende Anfrage") else info("Ausgehende Anfrage")
-            }
-            line {
-                info("Läuft ab in ")
-                variableValue("${seconds}s")
-            }
-            emptyLine()
-
-            if (received) {
-                line { spacer("Linksklick: Annehmen".toSmallCaps()) }
-                line { spacer("Rechtsklick: Ablehnen".toSmallCaps()) }
-            } else {
-                line { spacer("Klicke, um die Anfrage zurückzuziehen".toSmallCaps()) }
-            }
-
+            loreLines(language, "odyssey.trade.list.$direction", "seconds" to seconds)
+            loreLines(language, "odyssey.trade.list.$direction.hint", padded = false)
             emptyLine()
         }
     }

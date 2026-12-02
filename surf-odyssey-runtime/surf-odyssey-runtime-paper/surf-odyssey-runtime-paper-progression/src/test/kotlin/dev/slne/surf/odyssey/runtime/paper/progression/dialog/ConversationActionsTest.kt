@@ -54,9 +54,9 @@ class ConversationActionsTest {
     }
 
     @Test
-    fun `hints carry the player texts`() {
-        assertEquals("Das geht gerade nicht.", ConversationHint.REFUSED.text)
-        assertEquals("Dir fehlen noch Gegenstände.", ConversationHint.MISSING_ITEMS.text)
-        assertEquals("Das ist gerade nicht verfügbar.", ConversationHint.UNAVAILABLE.text)
+    fun `hints carry the keys of the player texts`() {
+        assertEquals("odyssey.conversation.refused", ConversationHint.REFUSED.key)
+        assertEquals("odyssey.conversation.missing-items", ConversationHint.MISSING_ITEMS.key)
+        assertEquals("odyssey.conversation.unavailable", ConversationHint.UNAVAILABLE.key)
     }
 }

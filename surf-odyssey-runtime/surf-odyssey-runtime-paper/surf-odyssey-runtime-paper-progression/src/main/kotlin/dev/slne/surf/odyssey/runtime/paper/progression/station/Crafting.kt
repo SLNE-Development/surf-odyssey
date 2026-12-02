@@ -2,6 +2,7 @@ package dev.slne.surf.odyssey.runtime.paper.progression.station
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playYesSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
@@ -62,7 +63,7 @@ object Crafting {
         } else {
             val plan = CraftPlanner.jobPlan(recipe, UUID.randomUUID(), runtime.clock.instant())
             run(player, plan, afterwards) {
-                ProgressionMessages.jobStarted(player, recipe.result.displayName, DurationText.format(recipe.duration))
+                ProgressionMessages.jobStarted(player, recipe.result.displayName, DurationText.format(recipe.duration, player.language()))
             }
         }
     }

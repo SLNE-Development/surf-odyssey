@@ -2,7 +2,6 @@
 
 package dev.slne.surf.odyssey.runtime.paper.common.menu.trade.view
 
-import dev.slne.surf.api.core.font.toSmallCaps
 import dev.slne.surf.api.paper.builder.LoreBuilder
 import dev.slne.surf.api.paper.builder.buildItem
 import dev.slne.surf.api.paper.builder.buildLore
@@ -10,8 +9,13 @@ import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.api.paper.builder.meta
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.withItem
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.api.paper.inventory.framework.view.layoutTarget
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translatePlain
 import dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPaginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.pagination
@@ -65,12 +69,17 @@ internal fun openTradeHistory(viewer: Player, trades: List<TradeRecord>) {
 }
 
 /** Lists the finished trades of the viewer with the partner, the outcome, the time and the items of both sides. */
-val tradeHistoryView: AbstractPaginatedSurfView = paginatedSurfView("Handelsverlauf") {
+val tradeHistoryView: AbstractPaginatedSurfView = paginatedSurfView("Handelsverlauf") { // German fallback, translated in onOpen
     settings {
         paginationViewRows(PaginationViewRows.THREE)
     }
 
     layoutTarget('H')
+
+    onOpen {
+        val title = player.translate("odyssey.trade.history.title")
+        modifyConfig { title(title) }
+    }
 
     pagination<TradeRecord> {
         computedSource { context -> shownTrades[context.player.uniqueId].orEmpty() }
@@ -78,7 +87,7 @@ val tradeHistoryView: AbstractPaginatedSurfView = paginatedSurfView("Handelsverl
             val viewer = context.player
 
             with(builder) {
-                withItem(tradeItem(trade, viewer.uniqueId))
+                withItem(tradeItem(viewer.language(), trade, viewer.uniqueId))
 
                 onItemClick {
                     playGeneralClickSound()
@@ -92,11 +101,11 @@ val tradeHistoryView: AbstractPaginatedSurfView = paginatedSurfView("Handelsverl
     }
 }
 
-/** The head of the partner of [viewer] in [trade] with the outcome, the time and both offers. */
-private fun tradeItem(trade: TradeRecord, viewer: UUID): ItemStack {
+/** The head of the partner of [viewer] in [trade] with the outcome, the time and both offers, in [language]. */
+private fun tradeItem(language: String, trade: TradeRecord, viewer: UUID): ItemStack {
     val own = trade.firstUuid == viewer
     val partnerUuid = if (own) trade.secondUuid else trade.firstUuid
-    val partnerName = Bukkit.getOfflinePlayer(partnerUuid).name ?: "Unbekannt"
+    val partnerName = Bukkit.getOfflinePlayer(partnerUuid).name ?: translatePlain(language, "odyssey.common.unknown-player")
     val completed = trade.outcome == TradeOutcome.COMPLETED
 
     val ownItems = if (own) trade.firstItems else trade.secondItems
@@ -108,40 +117,39 @@ private fun tradeItem(trade: TradeRecord, viewer: UUID): ItemStack {
 
         buildLore {
             emptyLine()
-            line {
-                if (completed) success("Abgeschlossen") else error(cancelText(trade, viewer))
-            }
+            line { append(translate(language, outcomeKey(trade, viewer))) }
             line { info(formatTradeTime(trade.endedAtMillis)) }
             emptyLine()
 
-            line { spacer((if (completed) "Du hast gegeben" else "Dein Angebot").toSmallCaps()) }
-            appendItems(ownItems)
+            line { append(translate(language, if (completed) "odyssey.trade.side.given" else "odyssey.trade.side.own-offer")) }
+            appendItems(language, ownItems)
             emptyLine()
 
-            line { spacer((if (completed) "Du hast erhalten" else "Angebot des Partners").toSmallCaps()) }
-            appendItems(partnerItems)
+            line { append(translate(language, if (completed) "odyssey.trade.side.received" else "odyssey.trade.side.partner-offer")) }
+            appendItems(language, partnerItems)
             emptyLine()
 
-            line { spacer("Klicke für alle Items".toSmallCaps()) }
+            line { append(translate(language, "odyssey.trade.history.click-hint")) }
             emptyLine()
         }
     }
 }
 
-/** The reason [trade] was cancelled as shown to [viewer]. */
-private fun cancelText(trade: TradeRecord, viewer: UUID) = when {
-    trade.cancelType == TradeCancelType.SHUTDOWN -> "Abgebrochen (Serverneustart)"
-    trade.cancelType == TradeCancelType.LEFT -> "Abgebrochen (Spieler verlassen)"
-    trade.cancelledBy == viewer -> "Von dir abgebrochen"
-    else -> "Vom Partner abgebrochen"
+/** The key of the outcome of [trade] as shown to [viewer]: completed, or why it was cancelled. */
+private fun outcomeKey(trade: TradeRecord, viewer: UUID) = when {
+    trade.outcome == TradeOutcome.COMPLETED -> "odyssey.trade.history.completed"
+    trade.cancelType == TradeCancelType.SHUTDOWN -> "odyssey.trade.history.cancelled-shutdown"
+    trade.cancelType == TradeCancelType.LEFT -> "odyssey.trade.history.cancelled-left"
+    trade.cancelledBy == viewer -> "odyssey.trade.history.cancelled-self"
+    else -> "odyssey.trade.history.cancelled-partner"
 }
 
 /** Adds one line per item of [encoded], at most [MAX_LISTED_ITEMS], or a note that nothing was offered. */
-private fun LoreBuilder.appendItems(encoded: List<String>) {
+private fun LoreBuilder.appendItems(language: String, encoded: List<String>) {
     val items = encoded.mapNotNull(::decode)
 
     if (items.isEmpty()) {
-        line { info("Nichts") }
+        line { append(translate(language, "odyssey.trade.history.nothing")) }
         return
     }
 
@@ -154,7 +162,7 @@ private fun LoreBuilder.appendItems(encoded: List<String>) {
     }
 
     if (items.size > MAX_LISTED_ITEMS) {
-        line { spacer("und ${items.size - MAX_LISTED_ITEMS} weitere".toSmallCaps()) }
+        line { append(translate(language, "odyssey.trade.history.more", "count" to items.size - MAX_LISTED_ITEMS)) }
     }
 }
 

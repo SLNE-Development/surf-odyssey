@@ -4,8 +4,9 @@ package dev.slne.surf.odyssey.runtime.paper.progression.menu
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.messages.adventure.buildText
 import dev.slne.surf.api.paper.dialog.noticeDialog
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionModule
 import org.bukkit.entity.Player
 
@@ -23,11 +24,13 @@ internal fun launchMenuAction(player: Player, action: suspend () -> Unit) {
 }
 
 /**
- * Shows [player] a dialog titled [title] that only says that the feature is not available right now.
+ * Shows [player] a dialog titled with the Odyssey text [titleKey] that only says that the feature is not available
+ * right now, in the player's language.
  *
  * @param player the player
- * @param title the title of the dialog that could not be shown
+ * @param titleKey the key of the title of the dialog that could not be shown
  */
-internal fun showUnavailable(player: Player, title: String) {
-    player.showDialog(noticeDialog(buildText { primary(title) }, buildText { error("Das ist gerade nicht verfügbar.") }))
+internal fun showUnavailable(player: Player, titleKey: String) {
+    val language = player.language()
+    player.showDialog(noticeDialog(translate(language, titleKey), translate(language, "odyssey.menu.unavailable")))
 }

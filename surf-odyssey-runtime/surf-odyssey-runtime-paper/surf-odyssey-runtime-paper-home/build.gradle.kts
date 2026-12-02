@@ -11,6 +11,8 @@ surfPaperPluginApi {
     bootstrapper("dev.slne.surf.odyssey.runtime.paper.progression.menu.OdysseyBootstrap")
 
     serverDependencies {
+        // Renders the player texts in each player's language
+        registerRequired("surf-core-paper")
         // The odyssey client talks to the microservice through RabbitMQ
         registerRequired("surf-rabbitmq-paper")
         // Player data is synced between the servers by HuskSync

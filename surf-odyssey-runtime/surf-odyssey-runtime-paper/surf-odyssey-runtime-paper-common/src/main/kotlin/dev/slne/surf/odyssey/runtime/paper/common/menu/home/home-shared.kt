@@ -4,16 +4,17 @@ package dev.slne.surf.odyssey.runtime.paper.common.menu.home
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.builder.LoreBuilder
 import dev.slne.surf.api.paper.builder.buildItem
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.odyssey.core.common.home.Home
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.plugin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import net.kyori.adventure.text.Component
 import org.bukkit.Location
 import org.bukkit.Registry
 import org.bukkit.Server
@@ -24,7 +25,7 @@ import org.bukkit.inventory.ItemType
 import java.util.logging.Level
 
 /** The icon of [home] as shown in the home menus, with a click hint when [clickHint] is set. */
-internal fun createHomeItem(home: Home, clickHint: String? = null): ItemStack {
+internal fun createHomeItem(home: Home, clickHint: Component? = null): ItemStack {
     val registryItemType = Registry.ITEM[home.itemType] ?: ItemType.NAME_TAG
 
     return buildItem(registryItemType) {
@@ -41,7 +42,7 @@ internal fun createHomeItem(home: Home, clickHint: String? = null): ItemStack {
             if (clickHint != null) {
                 emptyLine()
                 line {
-                    spacer(clickHint)
+                    append(clickHint)
                 }
             }
 
@@ -66,19 +67,16 @@ internal fun Player.requirePermission(permission: String): Boolean {
     if (hasPermission(permission)) return true
 
     playNoSound()
-    sendText {
-        appendErrorPrefix()
-        error("Dazu hast du keine Berechtigung.")
-    }
+    sendTranslated("odyssey.home.no-permission")
 
     return false
 }
 
 /**
- * Runs the suspending home action [block] for this player. A failure is logged and reported to the player with
- * [failureMessage] instead of disappearing in the coroutine.
+ * Runs the suspending home action [block] for this player. A failure is logged and reported to the player with the
+ * Odyssey text [failureKey] instead of disappearing in the coroutine.
  */
-internal fun Player.launchHomeAction(failureMessage: String, block: suspend () -> Unit) {
+internal fun Player.launchHomeAction(failureKey: String, block: suspend () -> Unit) {
     plugin.launch {
         try {
             block()
@@ -89,10 +87,7 @@ internal fun Player.launchHomeAction(failureMessage: String, block: suspend () -
 
             onOwnThread {
                 playNoSound()
-                sendText {
-                    appendErrorPrefix()
-                    error(failureMessage)
-                }
+                sendTranslated(failureKey)
             }
         }
     }
@@ -109,26 +104,17 @@ internal fun Player.teleportToHome(home: Home, server: Server = plugin.server) {
 
     if (world == null) {
         playNoSound()
-        sendText {
-            appendErrorPrefix()
-            error("Die Welt dieses Homes ist auf diesem Server nicht verfügbar.")
-        }
+        sendTranslated("odyssey.home.world-unavailable")
         return
     }
 
     val location = Location(world, home.x, home.y, home.z, home.yaw, home.pitch)
 
     teleportAsync(location, PlayerTeleportEvent.TeleportCause.COMMAND).thenAccept { success ->
-        sendText {
-            if (success) {
-                appendSuccessPrefix()
-                success("Du wurdest zu ")
-                variableValue(home.name)
-                success(" teleportiert.")
-            } else {
-                appendErrorPrefix()
-                error("Du konntest nicht teleportiert werden.")
-            }
+        if (success) {
+            sendTranslated("odyssey.home.teleported", "home" to home.name)
+        } else {
+            sendTranslated("odyssey.home.teleport-failed")
         }
     }
 }

@@ -8,10 +8,10 @@ surfPaperPluginApi {
     mainClass("dev.slne.surf.odyssey.runtime.paper.hub.south.SouthHubPlugin")
     // Registers the Odyssey menu as quick action
     bootstrapper("dev.slne.surf.odyssey.runtime.paper.progression.menu.OdysseyBootstrap")
-    withCorePaper()
     withSurfRedis()
 
     serverDependencies {
+        registerRequired("surf-core-paper")
         // The odyssey client talks to the microservice through RabbitMQ
         registerRequired("surf-rabbitmq-paper")
         // Player data is synced between the servers by HuskSync
@@ -30,6 +30,8 @@ surfPaperPluginApi {
 }
 
 dependencies {
+    compileOnly(libs.surf.core.api.paper)
+    testImplementation(libs.surf.core.api.paper)
     api(projects.surfOdysseyRuntime.surfOdysseyRuntimePaper.surfOdysseyRuntimePaperHub.surfOdysseyRuntimePaperHubCommon)
     implementation(projects.surfOdysseyRuntime.surfOdysseyRuntimePaper.surfOdysseyRuntimePaperContent)
 }

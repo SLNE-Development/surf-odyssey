@@ -1,6 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.travel
 
-import dev.slne.surf.core.api.common.SurfCoreApi
+import dev.slne.surf.core.api.SurfCoreApi
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import dev.slne.surf.odyssey.runtime.paper.hub.common.reconnect.ReconnectService
 import io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent

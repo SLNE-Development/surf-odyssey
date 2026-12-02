@@ -2,7 +2,7 @@ package dev.slne.surf.odyssey.runtime.paper.hub.common.reconnect
 
 import com.github.shynixn.mccoroutine.folia.launch
 import dev.slne.surf.api.paper.event.register
-import dev.slne.surf.core.api.common.SurfCoreApi
+import dev.slne.surf.core.api.SurfCoreApi
 import dev.slne.surf.odyssey.core.common.reconnect.ReconnectEntry
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import dev.slne.surf.odyssey.runtime.paper.hub.common.travel.WorldPosition

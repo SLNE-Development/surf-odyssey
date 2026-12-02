@@ -1,8 +1,8 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.travel
 
 import dev.slne.surf.api.core.messages.adventure.sendText
-import dev.slne.surf.core.api.common.SurfCoreApi
-import dev.slne.surf.core.api.common.server.state.SurfServerState
+import dev.slne.surf.core.api.SurfCoreApi
+import dev.slne.surf.core.api.server.state.SurfServerState
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import kotlinx.coroutines.CancellationException
 import org.bukkit.entity.Player
@@ -99,9 +99,9 @@ object HubTravel {
 
         /** Sends the player to [targetServer]; fails if surf-core does not know the player or the server. */
         override suspend fun transfer(targetServer: String): Boolean {
-            val surfPlayer = SurfCoreApi.getPlayer(player.uniqueId) ?: return false
+            val surfPlayer = SurfCoreApi.player(player.uniqueId).takeIf { it.isOnline } ?: return false
             val server = SurfCoreApi.getServerByName(targetServer) ?: return false
-            return surfPlayer.sendAwaiting(server).isSuccessful()
+            return surfPlayer.send(server).isSuccessful()
         }
 
         /** Removes the player's arrival ticket. */

@@ -5,7 +5,7 @@ import com.github.shynixn.mccoroutine.velocity.scope
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.connection.DisconnectEvent
 import dev.slne.surf.api.core.util.logger
-import dev.slne.surf.core.api.common.SurfCoreApi
+import dev.slne.surf.core.api.SurfCoreApi
 import dev.slne.surf.odyssey.runtime.velocity.container
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive

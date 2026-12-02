@@ -5,11 +5,11 @@ plugins {
     id("dev.slne.surf.microservice")
 }
 
-surfCoreApi {
-    withCoreCommon()
-}
-
 surfMicroservice {
     withCommonApi()
     withRabbitModule(RabbitModule.COMMON_API)
+}
+
+dependencies {
+    compileOnly(libs.surf.core.api.common)
 }

@@ -2,24 +2,28 @@ package dev.slne.surf.odyssey.runtime.paper.progression.tool
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.buildText
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.slot
 import dev.slne.surf.api.paper.inventory.framework.dsl.withItem
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.api.paper.inventory.framework.view.AbstractSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconColor
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconType
 import dev.slne.surf.api.paper.inventory.framework.view.icon.viewIcon
 import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
 import dev.slne.surf.api.paper.inventory.framework.view.settings
 import dev.slne.surf.api.paper.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.paper.inventory.framework.view.surfView
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.closeItem
+import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.loreLines
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playGeneralClickSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playYesSound
@@ -72,26 +76,32 @@ val accessoryView: AbstractSurfView = surfView("Zubehör") {
         rows(ViewRows.THREE)
     }
 
+    onOpen {
+        val title = player.translate("odyssey.accessory.title")
+        modifyConfig { title(title) }
+    }
+
     onFirstRender {
+        val language = player.language()
         val toolUuid = (initialData as? AccessoryViewContent)?.toolUuid
         val held = toolUuid?.let { findTool(player, it) }
         val slots = held?.let { ToolSlots.unlocked(it.tool, ToolProgress.levelFor(it.tool, it.state.usage)) }.orEmpty()
 
         if (held == null || slots.isEmpty()) {
-            slot(2, 5) { withItem(noSlotsItem) }
+            slot(2, 5) { withItem(noSlotsItem(language)) }
         } else {
             slotColumns(slots.size).zip(slots).forEach { (column, accessorySlot) ->
                 val accessory = held.state.accessories[accessorySlot.id]?.let(Progression.runtime.registry::accessory)
                 slot(2, column) {
                     if (accessory != null) {
-                        withItem(filledSlotItem(accessory))
+                        withItem(filledSlotItem(accessory, language))
                         onItemClick {
                             playGeneralClickSound()
                             closeForPlayer()
                             removeAccessory(player, held.state.uuid, accessorySlot)
                         }
                     } else {
-                        withItem(emptySlotItem(accessorySlot))
+                        withItem(emptySlotItem(accessorySlot, language))
                         onItemClick {
                             playGeneralClickSound()
                             val fitting = fittingAccessory(player, accessorySlot)
@@ -109,7 +119,7 @@ val accessoryView: AbstractSurfView = surfView("Zubehör") {
         }
 
         slot(3, 5) {
-            withItem(closeItem)
+            withItem(closeItem(language))
             onItemClick {
                 playGeneralClickSound()
                 closeForPlayer()
@@ -298,58 +308,40 @@ private fun reopen(player: Player, toolUuid: UUID) {
     if (player.isOnline) accessoryView.open(player, AccessoryViewContent(toolUuid))
 }
 
-/** Returns the item of a filled slot: the accessory with a lore line that explains how to take it out. */
-private fun filledSlotItem(accessory: AccessoryDefinition): ItemStack {
+/**
+ * Returns the item of a filled slot: the accessory with a lore line in [language] that explains how to take it out.
+ */
+private fun filledSlotItem(accessory: AccessoryDefinition, language: String): ItemStack {
     val item = accessory.item.create(1)
     item.editMeta { meta ->
-        val lore = meta.lore().orEmpty() + Component.empty() + buildText { spacer("Klicke zum Entnehmen".toSmallCaps()) }
+        val lore = meta.lore().orEmpty() + Component.empty() +
+            translate(language, "odyssey.accessory.remove-hint").decoration(TextDecoration.ITALIC, false)
         meta.lore(lore)
     }
     return item
 }
 
-/** Returns the item of an empty slot named after [slot]. */
-private fun emptySlotItem(slot: AccessorySlot): ItemStack = viewIcon(ViewIconType.PLUS, ViewIconColor.WHITE) {
-    displayName {
-        primary("Freier Slot: ", TextDecoration.BOLD)
-        append(slot.name)
+/** Returns the item of an empty slot named after [slot], in [language]. */
+private fun emptySlotItem(slot: AccessorySlot, language: String): ItemStack =
+    viewIcon(ViewIconType.PLUS, ViewIconColor.WHITE) {
+        displayName { append(translate(language, "odyssey.accessory.free-slot", "slot" to slot.name.localized(language))) }
+        buildLore { loreLines(language, "odyssey.accessory.free-slot.lore") }
     }
-    buildLore {
-        emptyLine()
-        line { spacer("Klicke, um passendes Zubehör einzusetzen".toSmallCaps()) }
-        emptyLine()
-    }
-}
 
-/** The item shown when the tool has no open accessory slot. */
-private val noSlotsItem: ItemStack = viewIcon(ViewIconType.EXCLAMATION_MARK, ViewIconColor.YELLOW) {
-    displayName {
-        primary("Keine Zubehör-Slots", TextDecoration.BOLD)
-    }
-    buildLore {
-        emptyLine()
-        line { spacer("Dein Werkzeug schaltet Slots mit höherem Level frei".toSmallCaps()) }
-        emptyLine()
-    }
+/** Returns the item shown when the tool has no open accessory slot, in [language]. */
+private fun noSlotsItem(language: String): ItemStack = viewIcon(ViewIconType.EXCLAMATION_MARK, ViewIconColor.YELLOW) {
+    displayName { append(translate(language, "odyssey.accessory.no-slots")) }
+    buildLore { loreLines(language, "odyssey.accessory.no-slots.lore") }
 }
 
 /** The chat messages of the tool features. */
 object ToolMessages {
     /** Tells [player] that the inventory holds no accessory that fits the chosen slot. */
-    fun noFittingAccessory(player: Player) = player.sendText {
-        appendErrorPrefix()
-        error("Du hast kein passendes Zubehör dabei.")
-    }
+    fun noFittingAccessory(player: Player) = player.sendTranslated("odyssey.accessory.none-fitting")
 
     /** Tells [player] that an accessory that could not be inserted waits in the pickup box. */
-    fun accessoryInPickupBox(player: Player) = player.sendText {
-        appendInfoPrefix()
-        info("Das Zubehör liegt in deinem Abholfach.")
-    }
+    fun accessoryInPickupBox(player: Player) = player.sendTranslated("odyssey.accessory.in-pickup-box")
 
     /** Tells [player] that a removed accessory is delivered once the progression service can be reached again. */
-    fun accessoryPending(player: Player) = player.sendText {
-        appendInfoPrefix()
-        info("Das Zubehör wird dir zugestellt, sobald der Dienst wieder erreichbar ist. Prüfe dein Abholfach.")
-    }
+    fun accessoryPending(player: Player) = player.sendTranslated("odyssey.accessory.pending")
 }

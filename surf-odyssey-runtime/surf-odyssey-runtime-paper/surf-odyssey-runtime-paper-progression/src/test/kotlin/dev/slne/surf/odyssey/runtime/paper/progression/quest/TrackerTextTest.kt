@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 class TrackerTextTest {
     /** Returns the tracker text of [quest] with [progress] as plain text. */
     private fun plain(quest: QuestDefinition?, progress: QuestProgress?) =
-        PlainTextComponentSerializer.plainText().serialize(TrackerText.render(quest, progress))
+        PlainTextComponentSerializer.plainText().serialize(TrackerText.render(quest, progress, "de"))
 
     @Test
     fun `the tracker shows title, step and counts on one line`() {

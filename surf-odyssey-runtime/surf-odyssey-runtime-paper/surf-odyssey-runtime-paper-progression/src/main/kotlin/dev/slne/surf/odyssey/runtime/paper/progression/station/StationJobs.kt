@@ -1,8 +1,8 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.station
 
-import dev.slne.surf.api.core.font.toSmallCaps
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.odyssey.core.common.progression.StationJobDto
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionMessages
@@ -69,9 +69,9 @@ object StationJobs {
 
     /**
      * Builds the item shown for [open]: the results of the job with a lore line that says it can be collected, or
-     * how long it still runs. The item carries the job id under [JOB_ID_KEY].
+     * how long it still runs, in [language]. The item carries the job id under [JOB_ID_KEY].
      */
-    fun itemOf(open: OpenJob): ItemStack {
+    fun itemOf(open: OpenJob, language: String): ItemStack {
         val now = Progression.runtime.clock.instant()
         val stack = open.recipe.result.create(1)
         stack.amount = (open.recipe.resultAmount * open.job.amount).coerceIn(1, stack.maxStackSize)
@@ -79,12 +79,17 @@ object StationJobs {
         stack.buildLore {
             emptyLine()
             if (CraftPlanner.isReady(open.job, now)) {
-                line { success("Fertig") }
-                line { spacer("Klicken zum Abholen".toSmallCaps()) }
+                line { append(translate(language, "odyssey.station.job.ready")) }
+                line { append(translate(language, "odyssey.station.job.collect-hint")) }
             } else {
                 line {
-                    info("Fertig in: ")
-                    variableValue(DurationText.format(CraftPlanner.remaining(open.job, now)))
+                    append(
+                        translate(
+                            language,
+                            "odyssey.station.job.ready-in",
+                            "duration" to DurationText.format(CraftPlanner.remaining(open.job, now), language)
+                        )
+                    )
                 }
             }
             emptyLine()

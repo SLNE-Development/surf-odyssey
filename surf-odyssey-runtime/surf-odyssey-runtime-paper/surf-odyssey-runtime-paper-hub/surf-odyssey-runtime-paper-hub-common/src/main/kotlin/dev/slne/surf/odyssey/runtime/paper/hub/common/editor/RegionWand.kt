@@ -1,6 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.editor
 
-import dev.slne.surf.api.core.messages.adventure.buildText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
@@ -14,7 +14,7 @@ object RegionWand {
     /** Creates a new wand. */
     fun create(): ItemStack = ItemStack(Material.BLAZE_ROD).apply {
         editMeta { meta ->
-            meta.itemName(buildText { primary("Regions-Zauberstab") })
+            meta.itemName(odysseyText("odyssey.hub.editor.wand"))
             meta.persistentDataContainer.set(KEY, PersistentDataType.BOOLEAN, true)
         }
     }

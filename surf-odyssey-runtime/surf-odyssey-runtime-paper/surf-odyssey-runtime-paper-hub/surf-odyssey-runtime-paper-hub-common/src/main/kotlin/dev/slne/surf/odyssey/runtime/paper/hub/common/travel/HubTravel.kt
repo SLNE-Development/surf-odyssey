@@ -1,8 +1,8 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.travel
 
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.core.api.SurfCoreApi
 import dev.slne.surf.core.api.server.state.SurfServerState
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import kotlinx.coroutines.CancellationException
 import org.bukkit.entity.Player
@@ -22,7 +22,7 @@ internal interface TravelGateway {
     /** Takes back the word left by [announceArrival]. */
     suspend fun withdrawArrival()
 
-    /** Shows the traveller the error [message]. */
+    /** Shows the traveller the error message with the translation key [message]. */
     fun tell(message: String)
 
     /** Records that the journey broke off with [exception]. */
@@ -31,11 +31,11 @@ internal interface TravelGateway {
 
 /** Sends players to the least crowded server of a world category. */
 object HubTravel {
-    /** Shown when no server of the target category is running. */
-    const val UNREACHABLE = "Dieses Ziel ist gerade nicht erreichbar."
+    /** Translation key of the message shown when no server of the target category is running. */
+    const val UNREACHABLE = "odyssey.hub.travel.unreachable"
 
-    /** Shown when the transfer to the chosen server fails. */
-    const val FAILED = "Die Reise ist fehlgeschlagen. Versuche es gleich noch einmal."
+    /** Translation key of the message shown when the transfer to the chosen server fails. */
+    const val FAILED = "odyssey.hub.travel.failed"
 
     /**
      * Sends [player] to the running server of [category] with the fewest players and returns whether it worked.
@@ -107,8 +107,8 @@ object HubTravel {
         /** Removes the player's arrival ticket. */
         override suspend fun withdrawArrival() = ArrivalCache.invalidate(player.uniqueId)
 
-        /** Sends [message] to the player as an error. */
-        override fun tell(message: String) = player.sendText { appendErrorPrefix(); error(message) }
+        /** Sends the error message with the translation key [message] to the player in their language. */
+        override fun tell(message: String) = player.sendTranslated(message)
 
         /** Logs [exception] as a warning of the hub plugin. */
         override fun logFailure(exception: Exception) =

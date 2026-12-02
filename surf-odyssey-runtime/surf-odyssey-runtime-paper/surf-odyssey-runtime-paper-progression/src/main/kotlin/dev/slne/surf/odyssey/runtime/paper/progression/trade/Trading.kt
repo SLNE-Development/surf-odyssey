@@ -2,6 +2,7 @@ package dev.slne.surf.odyssey.runtime.paper.progression.trade
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playYesSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
@@ -94,10 +95,10 @@ object Trading {
         )
     }
 
-    /** Returns the name of what [offer] sells: the item name, or `Rezept: <Name>` for a recipe. */
+    /** Returns the name of what [offer] sells: the item name, or the name of a recipe for a recipe. */
     fun nameOf(offer: TradeOffer): Component = when (val result = offer.result) {
         is TradeResult.Item -> result.item.displayName
-        is TradeResult.Recipe -> Component.text("Rezept: ").append(result.recipe.result.displayName)
+        is TradeResult.Recipe -> odysseyText("odyssey.trader.recipe", "item" to result.recipe.result.displayName)
     }
 
     /**

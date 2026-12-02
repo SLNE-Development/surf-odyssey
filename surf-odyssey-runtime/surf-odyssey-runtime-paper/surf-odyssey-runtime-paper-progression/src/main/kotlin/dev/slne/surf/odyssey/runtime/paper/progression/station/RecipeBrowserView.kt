@@ -12,14 +12,19 @@ import dev.slne.surf.api.paper.inventory.framework.dsl.onItemRender
 import dev.slne.surf.api.paper.inventory.framework.dsl.openForPlayer
 import dev.slne.surf.api.paper.inventory.framework.dsl.slot
 import dev.slne.surf.api.paper.inventory.framework.dsl.withItem
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.api.paper.inventory.framework.view.layoutTarget
 import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
 import dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPaginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.pagination
 import dev.slne.surf.api.paper.inventory.framework.view.settings
 import dev.slne.surf.api.paper.inventory.framework.view.settings.PaginationViewRows
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.backItem
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playGeneralClickSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
@@ -29,6 +34,7 @@ import dev.slne.surf.odyssey.runtime.paper.progression.operation.PlayerEscrowInv
 import me.devnatan.inventoryframework.context.IFRenderContext
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import kotlin.time.Duration
 
 /**
  * The recipe browser of one station kind, passed as the initial data: every recipe of the station in registry order.
@@ -43,6 +49,11 @@ val recipeBrowserView: AbstractPaginatedSurfView = paginatedSurfView("Rezepte") 
 
     layoutTarget('R')
 
+    onOpen {
+        val title = player.translate("odyssey.recipe.title")
+        modifyConfig { title(title) }
+    }
+
     pagination<RecipeDefinition> {
         lazySource { context ->
             val station = context.initialData as? StationDefinition
@@ -50,7 +61,7 @@ val recipeBrowserView: AbstractPaginatedSurfView = paginatedSurfView("Rezepte") 
         }
         itemFactory { recipe ->
             onItemRender {
-                item = RecipeBrowserView.itemOf(RecipeBrowserView.iconFor(player, recipe), recipe)
+                item = RecipeBrowserView.itemOf(RecipeBrowserView.iconFor(player, recipe), recipe, player.language())
             }
             onItemClick {
                 playGeneralClickSound()
@@ -63,8 +74,9 @@ val recipeBrowserView: AbstractPaginatedSurfView = paginatedSurfView("Rezepte") 
     }
 
     onFirstRender {
+        val language = player.language()
         slot(4, 1) {
-            withItem(backItem)
+            withItem(backItem(language))
             onItemClick {
                 playGeneralClickSound()
                 val station = initialData as? StationDefinition
@@ -114,9 +126,10 @@ object RecipeBrowserView {
 
     /**
      * Builds the item shown for [icon]: the result of [recipe] for an unlocked icon, with the icon amount capped at
-     * the item's maximum stack size, or a gray named item otherwise, with the styled lore lines of the icon.
+     * the item's maximum stack size, or a gray named item otherwise, with the styled lore lines of the icon in
+     * [language].
      */
-    fun itemOf(icon: RecipeIcon, recipe: RecipeDefinition): ItemStack {
+    fun itemOf(icon: RecipeIcon, recipe: RecipeDefinition, language: String): ItemStack {
         val stack = if (icon.unlocked) {
             recipe.result.create(1).also { it.amount = icon.amount.coerceIn(1, it.maxStackSize) }
         } else {
@@ -127,7 +140,21 @@ object RecipeBrowserView {
                 when (line) {
                     is RecipeLoreLine.IngredientLine -> line {
                         if (line.enough) success("${line.amount}× ") else error("${line.amount}× ")
-                        append(line.name.color(if (line.enough) Colors.SUCCESS else Colors.ERROR))
+                        append(line.name.localized(language).color(if (line.enough) Colors.SUCCESS else Colors.ERROR))
+                    }
+                    is RecipeLoreLine.Translated -> line { append(translate(language, line.key)) }
+                    is RecipeLoreLine.DurationLine -> line {
+                        append(
+                            if (line.duration == Duration.ZERO) {
+                                translate(language, "odyssey.recipe.instant")
+                            } else {
+                                translate(
+                                    language,
+                                    "odyssey.recipe.duration",
+                                    "duration" to DurationText.format(line.duration, language)
+                                )
+                            }
+                        )
                     }
                     is RecipeLoreLine.Plain -> when (line.kind) {
                         RecipeLoreLine.LineKind.EMPTY -> emptyLine()

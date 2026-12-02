@@ -1,5 +1,5 @@
 [versions]
-surf-core = "3.0.0"
+surf-core = "3.0.2"
 
 [libraries]
 surf-core-api-common = { module = "dev.slne.surf.core:surf-core-api-common", version.ref = "surf-core" }

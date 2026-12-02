@@ -1,5 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.north
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.content.Npcs
 import dev.slne.surf.odyssey.runtime.paper.content.OdysseyContent
 import dev.slne.surf.odyssey.runtime.paper.content.quests.Quests
@@ -21,8 +22,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /** Plugin of the North hub world. */
 class NorthHubPlugin : HubPlugin() {
-    /** Shown to players as "Norden". */
-    override val worldDisplayName: Component = Component.text("Norden")
+    /** Shown to players as "Norden" or "North". */
+    override val worldDisplayName: Component = odysseyText("odyssey.hub.world.north")
 
     /** The progression content of the network. */
     override val content = OdysseyContent
@@ -54,19 +55,19 @@ fun ProgressionPlacements.northPlacements() {
  */
 fun RegionRegistry.northRegions() {
     forest("north_forest_spruce") {
-        displayName = Component.text("Fichtenhain")
+        displayName = odysseyText("odyssey.hub.region.north_forest_spruce")
         shape { prism(minY = 60, maxY = 110) { point(100, 100); point(160, 100); point(160, 160); point(100, 160) } }
         breakable(Material.SPRUCE_LOG, Material.SPRUCE_LEAVES)
         regenerateAfter = 3.minutes
     }
     forest("north_forest_birch") {
-        displayName = Component.text("Birkenwald")
+        displayName = odysseyText("odyssey.hub.region.north_forest_birch")
         shape { prism(minY = 60, maxY = 110) { point(200, 100); point(260, 100); point(260, 160); point(200, 160) } }
         breakable(Material.BIRCH_LOG, Material.BIRCH_LEAVES)
         regenerateAfter = 3.minutes
     }
     forest("north_forest_oak") {
-        displayName = Component.text("Eichenwald")
+        displayName = odysseyText("odyssey.hub.region.north_forest_oak")
         shape {
             prism(minY = 60, maxY = 110) { point(300, 100); point(370, 100); point(370, 160); point(300, 160) }
             exclude { cuboid(362, 63, 127, 368, 67, 133) }
@@ -75,21 +76,21 @@ fun RegionRegistry.northRegions() {
         regenerateAfter = 3.minutes
     }
     mine("north_mine_ridge") {
-        displayName = Component.text("Frostgrat")
+        displayName = odysseyText("odyssey.hub.region.north_mine_ridge")
         shape { cuboid(100, 20, 300, 140, 63, 340) }
         breakable(Material.IRON_ORE, Material.DEEPSLATE_IRON_ORE, Material.COAL_ORE)
         regenerateAfter = 5.minutes
         gate = Requirements.questStepReached(Quests.LEUCHTFEUER_ID, 2)
     }
     mine("north_mine_deep") {
-        displayName = Component.text("Tiefe Grube")
+        displayName = odysseyText("odyssey.hub.region.north_mine_deep")
         shape { cuboid(200, -40, 300, 240, 12, 340) }
         breakable(Material.DEEPSLATE_GOLD_ORE, Material.DEEPSLATE_DIAMOND_ORE)
         placeholder = Material.DEEPSLATE
         regenerateAfter = 10.minutes
     }
     fishing("north_lake") {
-        displayName = Component.text("Eissee")
+        displayName = odysseyText("odyssey.hub.region.north_lake")
         shape { prism(minY = 50, maxY = 64) { point(400, 100); point(460, 100); point(460, 160); point(400, 160) } }
         fish("frost_trout", weight = 30) { night(); item { ItemStack(Material.SALMON) } }
         fish("lake_perch", weight = 70) { item { ItemStack(Material.COD) } }
@@ -97,7 +98,7 @@ fun RegionRegistry.northRegions() {
     }
     region(NorthRuinsRegion())
     mobSpawn("north_wolves") {
-        displayName = Component.text("Wolfsgebiet")
+        displayName = odysseyText("odyssey.hub.region.north_wolves")
         shape { cuboid(600, 60, 100, 640, 90, 140) }
         mobs(EntityType.WOLF)
         spawnPoint(610, 64, 110)
@@ -118,7 +119,7 @@ fun northPortals() = listOf(
     Portal("to_lobby", shape { cuboid(-2, 64, -2, 2, 67, -2) }, "odyssey-hub-lobby", WorldPosition(0.5, 64.0, 0.5, 0f, 0f)),
 )
 
-/** Returns one ink sac named "Tintenbeutel", as caught in the lake `north_lake`. */
+/** Returns one ink sac named "Tintenbeutel" or "Ink Sac", as caught in the lake `north_lake`. */
 private fun inkSac(): ItemStack = ItemStack(Material.INK_SAC).apply {
-    editMeta { it.customName(Component.text("Tintenbeutel").decoration(TextDecoration.ITALIC, false)) }
+    editMeta { it.customName(odysseyText("odyssey.hub.item.ink_sac").decoration(TextDecoration.ITALIC, false)) }
 }

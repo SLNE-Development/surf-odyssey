@@ -1,5 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.south
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import dev.slne.surf.odyssey.runtime.paper.content.Npcs
 import dev.slne.surf.odyssey.runtime.paper.content.OdysseyContent
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
@@ -12,8 +13,8 @@ import net.kyori.adventure.text.Component
 
 /** Plugin of the South hub world, which has no regions yet and is home to Ysa. */
 class SouthHubPlugin : HubPlugin() {
-    /** Shown to players as "Süden". */
-    override val worldDisplayName: Component = Component.text("Süden")
+    /** Shown to players as "Süden" or "South". */
+    override val worldDisplayName: Component = odysseyText("odyssey.hub.world.south")
 
     /** The progression content of the network. */
     override val content = OdysseyContent

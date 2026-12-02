@@ -13,8 +13,10 @@ import dev.jorel.commandapi.kotlindsl.entitySelectorArgumentOnePlayer
 import dev.jorel.commandapi.kotlindsl.playerExecutor
 import dev.jorel.commandapi.kotlindsl.stringArgument
 import dev.jorel.commandapi.kotlindsl.uuidArgument
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.odyssey.core.common.progression.ProgressionBridge
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translatePlain
 import dev.slne.surf.odyssey.core.common.progression.QuestStatus
 import dev.slne.surf.odyssey.core.common.progression.StateChange
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
@@ -194,17 +196,11 @@ private fun Argument<*>.suggestIds(ids: () -> List<String>) {
     replaceSuggestions(ArgumentSuggestions.strings<CommandSender> { ids().toTypedArray() })
 }
 
-/** Sends [text] to [sender] as a success message. */
-private fun reply(sender: CommandSender, text: String) = sender.sendText {
-    appendSuccessPrefix()
-    success(text)
-}
+/** Sends [text] to [sender] in the sender's language; its text is written as a success message. */
+private fun reply(sender: CommandSender, text: AdminText) = sender.sendTranslated(text.key, *text.placeholders)
 
-/** Sends [text] to [sender] as an error message. */
-private fun refuse(sender: CommandSender, text: String) = sender.sendText {
-    appendErrorPrefix()
-    error(text)
-}
+/** Sends [text] to [sender] in the sender's language; its text is written as an error message. */
+private fun refuse(sender: CommandSender, text: AdminText) = sender.sendTranslated(text.key, *text.placeholders)
 
 /** Returns the quest named by the argument `quest`, or tells [sender] that it is unknown and returns `null`. */
 private fun questOf(sender: CommandSender, args: CommandArguments): QuestDefinition? {
@@ -216,7 +212,7 @@ private fun questOf(sender: CommandSender, args: CommandArguments): QuestDefinit
 }
 
 /** Runs [plan] for [target] in the background and tells [sender] how it ended; [done] is the text for success. */
-private fun runPlan(sender: CommandSender, target: Player, plan: OperationPlan, done: String) {
+private fun runPlan(sender: CommandSender, target: Player, plan: OperationPlan, done: AdminText) {
     ProgressionModule.plugin.launch {
         when (val outcome = Progression.runtime.operations.run(target, plan)) {
             OperationOutcome.Success -> reply(sender, done)
@@ -234,7 +230,7 @@ private fun runChange(
     sender: CommandSender,
     target: Player,
     discardedQuest: String?,
-    done: String,
+    done: AdminText,
     call: suspend (ProgressionBridge) -> Unit,
 ) {
     ProgressionModule.plugin.launch {
@@ -254,24 +250,21 @@ private fun questInfo(sender: CommandSender, args: CommandArguments) {
         ?: return reply(sender, AdminMessages.questNotAccepted(target.name, quest.id))
     val period = QuestProgressView.periodOf(quest, runtime.clock.instant())
     val progress = QuestProgressView.compute(quest, stored, state.counters, period)
-    sender.sendText {
-        appendInfoPrefix()
-        variableValue(quest.id)
-        info(" von ")
-        variableValue(target.name)
-        info(": ")
-        variableValue(stored.status.name)
-        info(", Schritt ")
-        variableValue("${stored.step + 1}/${quest.steps.size}")
-        info(", Periode ")
-        variableValue(stored.period.toString())
-        if (progress != null) {
-            val objectives = quest.steps[progress.step].objectives
-            info(", Ziele ")
-            variableValue(progress.counts.indices.joinToString(" ") { "${progress.counts[it]}/${objectives[it].amount}" })
-        } else if (stored.status == QuestStatus.ACTIVE) {
-            info(", zählt gerade nicht")
-        }
+    val placeholders = arrayOf(
+        "quest" to quest.id,
+        "player" to target.name,
+        "status" to stored.status.name,
+        "step" to "${stored.step + 1}/${quest.steps.size}",
+        "period" to stored.period.toString(),
+    )
+    if (progress != null) {
+        val objectives = quest.steps[progress.step].objectives
+        val counts = progress.counts.indices.joinToString(" ") { "${progress.counts[it]}/${objectives[it].amount}" }
+        sender.sendTranslated("odyssey.admin.quest-info.counting", *placeholders, "objectives" to counts)
+    } else if (stored.status == QuestStatus.ACTIVE) {
+        sender.sendTranslated("odyssey.admin.quest-info.not-counting", *placeholders)
+    } else {
+        sender.sendTranslated("odyssey.admin.quest-info", *placeholders)
     }
 }
 
@@ -400,16 +393,15 @@ private fun toolLookup(sender: CommandSender, tool: UUID) {
         } catch (e: Exception) {
             return@launch refuse(sender, AdminMessages.serviceUnavailable())
         } ?: return@launch refuse(sender, AdminMessages.toolNotRegistered())
-        sender.sendText {
-            appendInfoPrefix()
-            variableValue(record.toolId)
-            info(" von ")
-            variableValue(record.creator.toString())
-            info(", zuletzt bei ")
-            variableValue(record.lastHolder?.toString() ?: "niemandem")
-            info(" um ")
-            variableValue(record.lastSeenAt?.let { Instant.ofEpochMilli(it).toString() } ?: "nie")
-        }
+        val language = sender.language()
+        sender.sendTranslated(
+            "odyssey.admin.tool-info",
+            "tool" to record.toolId,
+            "creator" to record.creator.toString(),
+            "holder" to (record.lastHolder?.toString() ?: translatePlain(language, "odyssey.admin.tool-info.nobody")),
+            "seen" to (record.lastSeenAt?.let { Instant.ofEpochMilli(it).toString() }
+                ?: translatePlain(language, "odyssey.admin.tool-info.never")),
+        )
     }
 }
 

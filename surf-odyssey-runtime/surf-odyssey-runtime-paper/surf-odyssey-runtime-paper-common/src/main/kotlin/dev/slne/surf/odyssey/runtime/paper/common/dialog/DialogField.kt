@@ -3,11 +3,13 @@
 package dev.slne.surf.odyssey.runtime.paper.common.dialog
 
 import dev.slne.surf.api.paper.dialog.builder.DialogInputBuilder
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
 import io.papermc.paper.dialog.DialogResponseView
 import net.kyori.adventure.text.Component
 
 /**
- * The outcome of validating a single [DialogField]: either the parsed value or an error message.
+ * The outcome of validating a single [DialogField]: either the parsed value or an error message. A message that is
+ * an Odyssey text key is shown in the player's language, any other message as written.
  */
 sealed interface FieldResult<out T : Any> {
     data class Valid<T : Any>(val value: T) : FieldResult<T>
@@ -45,7 +47,7 @@ sealed class DialogField<R : Any, T : Any>(val key: String, val label: Component
     internal abstract fun read(response: DialogResponseView): R?
     internal abstract fun decode(raw: R?): FieldResult<T>
     internal abstract fun encode(value: T): R
-    internal abstract fun render(inputs: DialogInputBuilder, initialValue: R?)
+    internal abstract fun render(inputs: DialogInputBuilder, initialValue: R?, language: String)
 
     internal fun validate(raw: R?): FieldResult<T> {
         var value = when (val decoded = decode(raw)) {
@@ -69,7 +71,8 @@ sealed class DialogField<R : Any, T : Any>(val key: String, val label: Component
     internal fun validateAny(raw: Any?): FieldResult<T> = validate(raw as R?)
 
     @Suppress("UNCHECKED_CAST")
-    internal fun renderAny(inputs: DialogInputBuilder, initialValue: Any?) = render(inputs, initialValue as R?)
+    internal fun renderAny(inputs: DialogInputBuilder, initialValue: Any?, language: String) =
+        render(inputs, initialValue as R?, language)
 }
 
 /** A text input. An absent response value is read as an empty string. */
@@ -123,9 +126,9 @@ class StringField internal constructor(key: String, label: Component) :
     override fun decode(raw: String?) = FieldResult.Valid(raw ?: "")
     override fun encode(value: String) = value
 
-    override fun render(inputs: DialogInputBuilder, initialValue: String?) {
+    override fun render(inputs: DialogInputBuilder, initialValue: String?, language: String) {
         inputs.text(key) {
-            label(this@StringField.label)
+            label(this@StringField.label.localized(language))
             initialValue?.let { initial(it) }
             this@StringField.maxLength?.let { maxLength(it) }
             this@StringField.width?.let { width(it) }
@@ -148,9 +151,9 @@ class BooleanField internal constructor(key: String, label: Component) :
     override fun decode(raw: Boolean?) = FieldResult.Valid(raw ?: default)
     override fun encode(value: Boolean) = value
 
-    override fun render(inputs: DialogInputBuilder, initialValue: Boolean?) {
+    override fun render(inputs: DialogInputBuilder, initialValue: Boolean?, language: String) {
         inputs.boolean(key) {
-            label(this@BooleanField.label)
+            label(this@BooleanField.label.localized(language))
             initial(initialValue ?: default)
         }
     }
@@ -190,9 +193,9 @@ class NumberField internal constructor(
 
     override fun encode(value: Float) = value
 
-    override fun render(inputs: DialogInputBuilder, initialValue: Float?) {
+    override fun render(inputs: DialogInputBuilder, initialValue: Float?, language: String) {
         inputs.numberRange(key, range) {
-            label(this@NumberField.label)
+            label(this@NumberField.label.localized(language))
             (initialValue ?: default)?.let { initial(it.coerceIn(range)) }
             this@NumberField.step?.let { step(it) }
             this@NumberField.width?.let { width(it) }
@@ -207,7 +210,7 @@ class ChoiceField<E : Any> internal constructor(key: String, label: Component) :
     private class Option<E>(val key: String, val value: E, val label: Component, val default: Boolean)
 
     private val options = mutableListOf<Option<E>>()
-    private var missingMessage = "Bitte wähle eine Option aus."
+    private var missingMessage = "odyssey.dialog.choose-option"
     private var width: Int? = null
     private var labelVisible: Boolean? = null
 
@@ -243,15 +246,15 @@ class ChoiceField<E : Any> internal constructor(key: String, label: Component) :
             "No option of field '$key' has the value $value"
         }
 
-    override fun render(inputs: DialogInputBuilder, initialValue: String?) {
+    override fun render(inputs: DialogInputBuilder, initialValue: String?, language: String) {
         require(options.isNotEmpty()) { "Choice field '$key' needs at least one option" }
         inputs.singleOption(key) {
-            label(this@ChoiceField.label)
+            label(this@ChoiceField.label.localized(language))
             this@ChoiceField.width?.let { width(it) }
             this@ChoiceField.labelVisible?.let { labelVisible(it) }
             for (entry in options) {
                 val selected = if (initialValue != null) entry.key == initialValue else entry.default
-                option(entry.key, entry.label, selected)
+                option(entry.key, entry.label.localized(language), selected)
             }
         }
     }

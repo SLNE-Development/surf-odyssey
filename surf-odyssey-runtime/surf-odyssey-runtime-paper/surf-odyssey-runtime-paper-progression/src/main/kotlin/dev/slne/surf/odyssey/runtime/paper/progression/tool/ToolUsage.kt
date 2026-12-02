@@ -1,7 +1,8 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.tool
 
 import dev.slne.surf.api.core.messages.adventure.playSound
-import dev.slne.surf.api.core.messages.adventure.sendText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionMode
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.curve.Curves
@@ -163,14 +164,7 @@ object ToolUsage {
 
     /** Tells [player] that [tool] reached [level] and plays the level-up sound. */
     private fun announceLevel(player: Player, tool: ToolDefinition, level: Int) {
-        player.sendText {
-            appendSuccessPrefix()
-            success("Deine ")
-            append(tool.name)
-            success(" ist jetzt ")
-            variableValue("Level $level")
-            success(".")
-        }
+        player.sendTranslated("odyssey.tool.level-up", "tool" to tool.name.localized(player), "level" to level)
         player.playSound(true) {
             type(Sound.ENTITY_PLAYER_LEVELUP)
         }

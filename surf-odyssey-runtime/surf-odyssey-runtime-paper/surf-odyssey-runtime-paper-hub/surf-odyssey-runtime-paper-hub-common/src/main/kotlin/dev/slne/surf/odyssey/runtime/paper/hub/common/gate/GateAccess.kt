@@ -1,6 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.gate
 
-import dev.slne.surf.api.core.messages.adventure.buildText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPermissions
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import dev.slne.surf.odyssey.runtime.paper.hub.common.region.Region
@@ -12,11 +12,11 @@ import org.bukkit.entity.Player
 
 /** Checks gates against online players. Every function must run on the thread of the player it is given. */
 object GateAccess {
-    /** Shown in the action bar inside a region the player is locked out of. */
-    const val REGION_LOCKED = "Dir fehlt noch das Wissen für diesen Ort."
+    /** Translation key of the action bar text inside a region the player is locked out of. */
+    const val REGION_LOCKED = "odyssey.hub.gate.region-locked"
 
-    /** Shown in the action bar when a portal the player is locked out of is entered. */
-    const val PORTAL_LOCKED = "Dieser Weg ist dir noch verschlossen."
+    /** Translation key of the action bar text when a portal the player is locked out of is entered. */
+    const val PORTAL_LOCKED = "odyssey.hub.gate.portal-locked"
 
     /**
      * Returns whether gates do not apply to [player]: in creative or spectator mode or with the bypass permission.
@@ -64,7 +64,7 @@ object GateAccess {
      * @param player the player
      */
     fun tellRegionLocked(player: Player) {
-        player.sendActionBar(buildText { error(REGION_LOCKED) })
+        player.sendActionBar(player.translate(REGION_LOCKED))
     }
 
     /**
@@ -73,6 +73,6 @@ object GateAccess {
      * @param player the player
      */
     fun tellPortalLocked(player: Player) {
-        player.sendActionBar(buildText { error(PORTAL_LOCKED) })
+        player.sendActionBar(player.translate(PORTAL_LOCKED))
     }
 }

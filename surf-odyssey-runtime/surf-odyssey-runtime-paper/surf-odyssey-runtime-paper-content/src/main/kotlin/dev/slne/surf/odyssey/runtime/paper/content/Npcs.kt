@@ -10,17 +10,17 @@ import dev.slne.surf.odyssey.runtime.paper.progression.definition.requirement.Re
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.trade.Price
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.trade.TradeResult
 import net.kyori.adventure.key.Key
-import net.kyori.adventure.text.Component.text
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import org.bukkit.Material
 
 /** The NPCs of the Odyssey content. Where they stand is set by the world plugins that place them. */
 object Npcs {
     /** Brina, the harbour master in the lobby, who gives the lighthouse questline. */
     val BRINA: NpcDefinition = npc("brina") {
-        name = text("Brina")
+        name = odysseyText("odyssey.content.npc.brina.name")
         skin = NpcSkins.BRINA
         portraits("brina", "neutral", "worried", "happy")
-        greeting = text("Moin. Ohne Leuchtfeuer ist dieser Hafen nur ein Ort, an dem Schiffe zerbrechen.")
+        greeting = odysseyText("odyssey.content.npc.brina.greeting")
     }
 
     /**
@@ -29,10 +29,10 @@ object Npcs {
      * and copper ingots for coal.
      */
     val KOCH: NpcDefinition = npc("koch") {
-        name = text("Koch Anselm")
+        name = odysseyText("odyssey.content.npc.koch.name")
         skin = NpcSkins.KOCH
         portraits("koch", "neutral", "happy")
-        greeting = text("Hunger? Dann bist du hier richtig. Und wenn nicht, kommt der noch.")
+        greeting = odysseyText("odyssey.content.npc.koch.greeting")
         station = Stations.COOKING_STATION
         trade("sushi_recipe", TradeResult.Recipe(Recipes.SUSHI), items(Material.COD, 6))
         trade("smoked_fish_recipe", TradeResult.Recipe(Recipes.SMOKED_FISH), items(Material.SALMON, 4))
@@ -46,26 +46,26 @@ object Npcs {
 
     /** Olek, the old fisherman at the North lake. */
     val OLEK: NpcDefinition = npc("olek") {
-        name = text("Olek")
+        name = odysseyText("odyssey.content.npc.olek.name")
         skin = NpcSkins.OLEK
         portraits("olek", "neutral", "happy")
-        greeting = text("Na, Landratte? Der Steg knarzt, aber er hält. Meistens.")
+        greeting = odysseyText("odyssey.content.npc.olek.greeting")
     }
 
     /** Mira, the cartographer in North. */
     val MIRA: NpcDefinition = npc("mira") {
-        name = text("Mira")
+        name = odysseyText("odyssey.content.npc.mira.name")
         skin = NpcSkins.MIRA
         portraits("mira", "neutral", "thinking")
-        greeting = text("Vorsicht mit den Karten, die Tinte ist noch feucht.")
+        greeting = odysseyText("odyssey.content.npc.mira.greeting")
     }
 
     /** Ysa, the tide caller in South, visible once the lighthouse questline has reached its third step. */
     val YSA: NpcDefinition = npc("ysa") {
-        name = text("Ysa")
+        name = odysseyText("odyssey.content.npc.ysa.name")
         skin = NpcSkins.YSA
         portraits("ysa", "neutral", "mystic")
-        greeting = text("Das Meer hat mir gesagt, dass du kommst.")
+        greeting = odysseyText("odyssey.content.npc.ysa.greeting")
         visibleWhen = Requirements.questStepReached(Quests.LEUCHTFEUER_ID, 2)
     }
 

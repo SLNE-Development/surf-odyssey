@@ -4,14 +4,14 @@ package dev.slne.surf.odyssey.runtime.paper.progression.delivery
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.buildText
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.slot
 import dev.slne.surf.api.paper.inventory.framework.dsl.withItem
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.api.paper.inventory.framework.view.layoutTarget
 import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
 import dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPaginatedSurfView
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.pagination
@@ -19,6 +19,8 @@ import dev.slne.surf.api.paper.inventory.framework.view.settings
 import dev.slne.surf.api.paper.inventory.framework.view.settings.PaginationViewRows
 import dev.slne.surf.odyssey.core.common.progression.DeliveryDto
 import dev.slne.surf.odyssey.core.common.progression.ProgressionBridge
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.closeItem
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playGeneralClickSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
@@ -57,21 +59,29 @@ val pickupBoxView: AbstractPaginatedSurfView = paginatedSurfView("Abholfach") {
 
     layoutTarget('D')
 
+    onOpen {
+        val title = player.translate("odyssey.pickup.title")
+        modifyConfig { title(title) }
+    }
+
     pagination<DeliveryDto> {
         lazySource { context -> (context.initialData as? PickupBoxContent)?.deliveries.orEmpty() }
-        itemFactory { delivery ->
-            withItem(displayItem(delivery))
+        elementFactory { context, builder, _, delivery ->
+            with(builder) {
+                withItem(displayItem(delivery, context.player.language()))
 
-            onItemClick {
-                playGeneralClickSound()
-                claimFromBox(player, delivery)
+                onItemClick {
+                    playGeneralClickSound()
+                    claimFromBox(player, delivery)
+                }
             }
         }
     }
 
     onFirstRender {
+        val language = player.language()
         slot(4, 1) {
-            withItem(closeItem)
+            withItem(closeItem(language))
             onItemClick {
                 playGeneralClickSound()
                 closeForPlayer()
@@ -135,15 +145,16 @@ internal object DeliveryDisplay {
 }
 
 /**
- * Returns the item of [delivery] with a lore line that explains how to pick it up, or a barrier named "Beschädigte
- * Lieferung" if the item cannot be decoded, which is logged with the ID of the delivery.
+ * Returns the item of [delivery] with a lore line in [language] that explains how to pick it up, or a barrier named
+ * as a broken delivery if the item cannot be decoded, which is logged with the ID of the delivery.
  */
-private fun displayItem(delivery: DeliveryDto): ItemStack {
+private fun displayItem(delivery: DeliveryDto, language: String): ItemStack {
     val item = DeliveryDisplay.decodeOrNull(ItemCodec, delivery) { id, e ->
         ProgressionModule.plugin.logger.log(Level.WARNING, "Could not decode the item of delivery $id", e)
-    } ?: return brokenDeliveryItem()
+    } ?: return brokenDeliveryItem(language)
     item.editMeta { meta ->
-        val lore = meta.lore().orEmpty() + Component.empty() + buildText { spacer("Klicke zum Abholen".toSmallCaps()) }
+        val lore = meta.lore().orEmpty() + Component.empty() +
+            translate(language, "odyssey.pickup.claim-hint").decoration(TextDecoration.ITALIC, false)
         meta.lore(lore)
     }
     return item
@@ -182,7 +193,7 @@ private fun claimFromBox(player: Player, delivery: DeliveryDto) {
     }
 }
 
-/** Returns the placeholder shown for a delivery whose item cannot be decoded. */
-private fun brokenDeliveryItem(): ItemStack = ItemStack(Material.BARRIER).apply {
-    editMeta { it.displayName(Component.text("Beschädigte Lieferung").decoration(TextDecoration.ITALIC, false)) }
+/** Returns the placeholder shown in [language] for a delivery whose item cannot be decoded. */
+private fun brokenDeliveryItem(language: String): ItemStack = ItemStack(Material.BARRIER).apply {
+    editMeta { it.displayName(translate(language, "odyssey.pickup.broken").decoration(TextDecoration.ITALIC, false)) }
 }

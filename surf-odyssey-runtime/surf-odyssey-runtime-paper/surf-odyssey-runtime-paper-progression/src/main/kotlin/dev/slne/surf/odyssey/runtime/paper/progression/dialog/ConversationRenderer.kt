@@ -6,6 +6,9 @@ import dev.slne.surf.api.core.messages.adventure.buildText
 import dev.slne.surf.api.paper.dialog.base
 import dev.slne.surf.api.paper.dialog.dialog
 import dev.slne.surf.api.paper.dialog.type
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.dialog.AnswerKind
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.quest.QuestType
 import io.papermc.paper.dialog.Dialog
@@ -52,7 +55,7 @@ class ConversationScreen(
 
 /**
  * Builds conversation dialogs: a notice dialog with the portrait, the NPC name, the meta line, the narrated text and
- * the answers as clickable, numbered text lines with a tooltip, and one button "Gespräch beenden" that closes it.
+ * the answers as clickable, numbered text lines with a tooltip, and one button that ends the conversation.
  *
  * Answer lines and the button send a custom click with the identifier [AnswerPayload.KEY] and a payload of the
  * screen token and the line index, [AnswerPayload.CLOSE] for the button.
@@ -84,55 +87,57 @@ object ConversationRenderer {
      * @param type the quest type
      */
     fun questTitle(type: QuestType): Component {
-        val (label, color) = when (type) {
-            QuestType.MAIN -> "Hauptquest" to 0xFFAA00
-            QuestType.SIDE -> "Nebenquest" to 0xFFFF55
-            QuestType.DAILY -> "Daily-Quest" to 0x55FF55
-            QuestType.WEEKLY -> "Weekly-Quest" to 0x55FFFF
-            QuestType.MONTHLY -> "Monthly-Quest" to 0xFF55FF
+        val color = when (type) {
+            QuestType.MAIN -> 0xFFAA00
+            QuestType.SIDE -> 0xFFFF55
+            QuestType.DAILY -> 0x55FF55
+            QuestType.WEEKLY -> 0x55FFFF
+            QuestType.MONTHLY -> 0xFF55FF
         }
-        return Component.text(label, TextColor.color(color))
+        return odysseyText("odyssey.conversation.type.${type.name.lowercase()}").color(TextColor.color(color))
     }
 
     /**
-     * Builds the dialog of [screen].
+     * Builds the dialog of [screen] with its texts in [language].
      *
      * @param screen the content
      * @param token the token the clicks of this dialog carry
+     * @param language the language of the player the dialog is for
      * @return a new dialog
      */
-    fun render(screen: ConversationScreen, token: UUID): Dialog = dialog {
+    fun render(screen: ConversationScreen, token: UUID, language: String): Dialog = dialog {
         base {
-            title(screen.title)
+            title(screen.title.localized(language))
             body {
                 plainMessage(screen.portrait)
-                plainMessage(screen.npcName)
-                screen.meta?.let { plainMessage(it.colorIfAbsent(META_COLOR)) }
-                plainMessage(screen.text, TEXT_WIDTH)
+                plainMessage(screen.npcName.localized(language))
+                screen.meta?.let { plainMessage(it.localized(language).colorIfAbsent(META_COLOR)) }
+                plainMessage(screen.text.localized(language), TEXT_WIDTH)
                 screen.answers.forEachIndexed { index, line ->
-                    plainMessage(answerLine(index, line, token), TEXT_WIDTH)
+                    plainMessage(answerLine(index, line, token, language), TEXT_WIDTH)
                 }
             }
         }
         type {
             notice {
-                label { text("Gespräch beenden") }
+                label(translate(language, "odyssey.conversation.leave"))
                 action { customClick(AnswerPayload.KEY, payload(token, AnswerPayload.CLOSE)) }
             }
         }
     }
 
     /**
-     * Builds the clickable text of an answer, numbered from 1.
+     * Builds the clickable text of an answer in [language], numbered from 1.
      *
      * @param index the index of the answer in the screen
      * @param line the answer
      * @param token the token of the screen
+     * @param language the language of the player the line is for
      */
-    private fun answerLine(index: Int, line: ConversationLine, token: UUID): Component = buildText {
+    private fun answerLine(index: Int, line: ConversationLine, token: UUID, language: String): Component = buildText {
         text("${index + 1}. ", NUMBER_COLOR)
-        append(line.text.colorIfAbsent(colorOf(line.kind)))
-    }.hoverEvent(line.tooltip).clickEvent(ClickEvent.custom(AnswerPayload.KEY, payload(token, index)))
+        append(line.text.localized(language).colorIfAbsent(colorOf(line.kind)))
+    }.hoverEvent(line.tooltip.localized(language)).clickEvent(ClickEvent.custom(AnswerPayload.KEY, payload(token, index)))
 
     /** Returns the click payload of line [index] of the screen with [token]. */
     private fun payload(token: UUID, index: Int): BinaryTagHolder =

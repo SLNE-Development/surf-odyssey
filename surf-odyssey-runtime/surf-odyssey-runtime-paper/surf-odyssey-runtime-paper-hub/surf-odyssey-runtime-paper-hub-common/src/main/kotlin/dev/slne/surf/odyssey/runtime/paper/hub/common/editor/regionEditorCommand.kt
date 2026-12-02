@@ -5,11 +5,14 @@ import dev.jorel.commandapi.kotlindsl.integerArgument
 import dev.jorel.commandapi.kotlindsl.literalArgument
 import dev.jorel.commandapi.kotlindsl.playerExecutor
 import dev.jorel.commandapi.kotlindsl.stringArgument
-import dev.slne.surf.api.core.messages.adventure.sendText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translatePlain
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPermissions
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPlugin
 import dev.slne.surf.odyssey.runtime.paper.hub.common.region.Region
 import dev.slne.surf.odyssey.runtime.paper.hub.common.region.shape.BlockPoint
+import org.bukkit.block.Block
 import org.bukkit.entity.Player
 
 /**
@@ -25,14 +28,9 @@ fun regionEditorCommand() = commandTree("hubregion") {
         stringArgument("id") {
             playerExecutor { player, args ->
                 val id = args["id"] as String
-                if (!Region.ID_PATTERN.matches(id)) return@playerExecutor fail(player, "Erlaubt sind Kleinbuchstaben, Ziffern und Unterstriche.")
+                if (!Region.ID_PATTERN.matches(id)) return@playerExecutor player.sendTranslated("odyssey.hub.editor.invalid-id")
                 EditorSessions.open(player.uniqueId, id)
-                player.sendText {
-                    appendSuccessPrefix()
-                    success("Region ")
-                    variableValue(id)
-                    success(" wird bearbeitet. Starte einen Teil mit /hubregion prism oder cuboid.")
-                }
+                player.sendTranslated("odyssey.hub.editor.editing", "id" to id)
             }
         }
     }
@@ -42,14 +40,16 @@ fun regionEditorCommand() = commandTree("hubregion") {
                 playerExecutor { player, args ->
                     withSession(player) {
                         it.startPrism(args["minY"] as Int, args["maxY"] as Int, excluded = false)
-                        ok(player, "Prisma begonnen.")
+                        player.sendTranslated("odyssey.hub.editor.prism-started")
                     }
                 }
             }
         }
     }
     literalArgument("cuboid") {
-        playerExecutor { player, _ -> withSession(player) { it.startCuboid(excluded = false); ok(player, "Quader begonnen.") } }
+        playerExecutor { player, _ ->
+            withSession(player) { it.startCuboid(excluded = false); player.sendTranslated("odyssey.hub.editor.cuboid-started") }
+        }
     }
     literalArgument("exclude") {
         literalArgument("prism") {
@@ -58,54 +58,60 @@ fun regionEditorCommand() = commandTree("hubregion") {
                     playerExecutor { player, args ->
                         withSession(player) {
                             it.startPrism(args["minY"] as Int, args["maxY"] as Int, excluded = true)
-                            ok(player, "Aussparung (Prisma) begonnen.")
+                            player.sendTranslated("odyssey.hub.editor.exclude-prism-started")
                         }
                     }
                 }
             }
         }
         literalArgument("cuboid") {
-            playerExecutor { player, _ -> withSession(player) { it.startCuboid(excluded = true); ok(player, "Aussparung (Quader) begonnen.") } }
+            playerExecutor { player, _ ->
+                withSession(player) {
+                    it.startCuboid(excluded = true)
+                    player.sendTranslated("odyssey.hub.editor.exclude-cuboid-started")
+                }
+            }
         }
     }
     literalArgument("point") {
         playerExecutor { player, _ ->
-            withSession(player) { session ->
-                val block = player.location.block.getRelative(0, -1, 0)
-                if (session.addPoint(BlockPoint(block.x, block.y, block.z))) ok(player, "Punkt ${block.x} ${block.y} ${block.z} gesetzt.")
-                else fail(player, "Starte zuerst einen Teil. Ein Quader hat höchstens zwei Ecken.")
-            }
+            withSession(player) { session -> addPoint(player, session, player.location.block.getRelative(0, -1, 0)) }
         }
     }
     literalArgument("undo") {
-        playerExecutor { player, _ -> withSession(player) { if (it.undo()) ok(player, "Rückgängig gemacht.") else fail(player, "Nichts zum Rückgängigmachen.") } }
+        playerExecutor { player, _ ->
+            withSession(player) {
+                player.sendTranslated(if (it.undo()) "odyssey.hub.editor.undone" else "odyssey.hub.editor.nothing-to-undo")
+            }
+        }
     }
     literalArgument("wand") {
         playerExecutor { player, _ ->
             player.inventory.addItem(RegionWand.create()).values.forEach { player.world.dropItem(player.location, it) }
-            ok(player, "Rechtsklick auf einen Block setzt einen Punkt, Linksklick entfernt den letzten.")
+            player.sendTranslated("odyssey.hub.editor.wand-hint")
         }
     }
     literalArgument("cancel") {
-        playerExecutor { player, _ -> EditorSessions.close(player.uniqueId); ok(player, "Bearbeitung verworfen.") }
+        playerExecutor { player, _ -> EditorSessions.close(player.uniqueId); player.sendTranslated("odyssey.hub.editor.cancelled") }
     }
     literalArgument("confirm") {
         playerExecutor { player, _ ->
             withSession(player) { session ->
                 val problems = session.problems()
-                if (problems.isNotEmpty()) return@withSession fail(player, problems.joinToString(" "))
+                if (problems.isNotEmpty()) {
+                    return@withSession player.sendTranslated("odyssey.hub.editor.incomplete", "problems" to describe(player, problems))
+                }
                 when (val result = RegionFile.save(HubPlugin.instance.dataPath, session)) {
                     is RegionFile.Result.Saved -> {
                         EditorSessions.close(player.uniqueId)
-                        ok(player, "Gespeichert in ${result.file.toAbsolutePath()}.")
+                        player.sendTranslated("odyssey.hub.editor.saved", "file" to result.file.toAbsolutePath().toString())
                     }
-                    is RegionFile.Result.Exists -> fail(
-                        player,
-                        "${result.file.toAbsolutePath()} existiert bereits und wird nicht überschrieben. Lösche oder verschiebe die Datei zuerst.",
-                    )
-                    is RegionFile.Result.Failed -> fail(
-                        player,
-                        "Speichern in ${result.file.toAbsolutePath()} fehlgeschlagen: ${result.error.message ?: result.error.javaClass.simpleName}",
+                    is RegionFile.Result.Exists ->
+                        player.sendTranslated("odyssey.hub.editor.exists", "file" to result.file.toAbsolutePath().toString())
+                    is RegionFile.Result.Failed -> player.sendTranslated(
+                        "odyssey.hub.editor.save-failed",
+                        "file" to result.file.toAbsolutePath().toString(),
+                        "error" to (result.error.message ?: result.error.javaClass.simpleName),
                     )
                 }
             }
@@ -115,12 +121,27 @@ fun regionEditorCommand() = commandTree("hubregion") {
 
 /** Runs [block] with the open session of [player], or tells the player to start one first. */
 internal inline fun withSession(player: Player, block: (EditorSession) -> Unit) {
-    val session = EditorSessions[player.uniqueId] ?: return fail(player, "Starte zuerst mit /hubregion create <id>.")
+    val session = EditorSessions[player.uniqueId] ?: return player.sendTranslated("odyssey.hub.editor.no-session")
     block(session)
 }
 
-/** Sends [text] to [player] as a success message. */
-internal fun ok(player: Player, text: String) = player.sendText { appendSuccessPrefix(); success(text) }
+/** Adds [block] as a point of the newest part of [session] and tells [player] whether that worked. */
+internal fun addPoint(player: Player, session: EditorSession, block: Block) {
+    if (session.addPoint(BlockPoint(block.x, block.y, block.z))) {
+        player.sendTranslated(
+            "odyssey.hub.editor.point-set",
+            "x" to block.x.toString(), "y" to block.y.toString(), "z" to block.z.toString(),
+        )
+    } else {
+        player.sendTranslated("odyssey.hub.editor.point-refused")
+    }
+}
 
-/** Sends [text] to [player] as an error message. */
-internal fun fail(player: Player, text: String) = player.sendText { appendErrorPrefix(); error(text) }
+/** Returns the texts of [problems] in the language of [player], joined by spaces. */
+private fun describe(player: Player, problems: List<EditorProblem>): String {
+    val language = player.language()
+    return problems.joinToString(" ") { problem ->
+        if (problem.part == null) translatePlain(language, problem.key)
+        else translatePlain(language, problem.key, "part" to problem.part.toString())
+    }
+}

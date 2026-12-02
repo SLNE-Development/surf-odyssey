@@ -1,7 +1,7 @@
 package dev.slne.surf.odyssey.runtime.paper.hub.common.editor
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.odyssey.runtime.paper.hub.common.HubPermissions
-import dev.slne.surf.odyssey.runtime.paper.hub.common.region.shape.BlockPoint
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -30,11 +30,11 @@ object RegionWandListener : Listener {
         event.isCancelled = true
         withSession(player) { session ->
             if (action == Action.RIGHT_CLICK_BLOCK) {
-                if (session.addPoint(BlockPoint(block.x, block.y, block.z))) ok(player, "Punkt ${block.x} ${block.y} ${block.z} gesetzt.")
-                else fail(player, "Starte zuerst einen Teil. Ein Quader hat höchstens zwei Ecken.")
+                addPoint(player, session, block)
             } else {
-                if (session.removeLastPoint()) ok(player, "Letzten Punkt entfernt.")
-                else fail(player, "Der aktuelle Teil hat keine Punkte.")
+                player.sendTranslated(
+                    if (session.removeLastPoint()) "odyssey.hub.editor.point-removed" else "odyssey.hub.editor.no-points",
+                )
             }
         }
     }

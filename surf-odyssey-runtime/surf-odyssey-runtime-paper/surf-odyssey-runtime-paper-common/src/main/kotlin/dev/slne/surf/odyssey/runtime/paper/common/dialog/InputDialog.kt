@@ -9,6 +9,8 @@ import dev.slne.surf.api.paper.dialog.builder.DialogBaseBuilder
 import dev.slne.surf.api.paper.dialog.builder.DialogBodyBuilder
 import dev.slne.surf.api.paper.dialog.dialog
 import dev.slne.surf.api.paper.dialog.type
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.OdysseyTranslations
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import io.papermc.paper.dialog.Dialog
 import org.bukkit.entity.Player
 import net.kyori.adventure.text.Component
@@ -18,10 +20,11 @@ import net.kyori.adventure.text.Component
  *
  * Submitting validates the response against the schema. Valid input reaches the submit handler as
  * [SchemaValues]; invalid input reopens the same dialog with the player's input kept and the error
- * messages shown above the inputs.
+ * messages shown above the inputs. Field labels and error messages that are Odyssey texts are shown in
+ * [language].
  *
  * ```
- * inputDialog(HomeSchema) {
+ * inputDialog(HomeSchema, language) {
  *     title { primary("Home erstellen") }
  *     initial(HomeSchema.name, home?.name)
  *     submit("Erstellen") { player, values -> ... }
@@ -29,10 +32,10 @@ import net.kyori.adventure.text.Component
  * }
  * ```
  */
-fun <S : DialogSchema> inputDialog(schema: S, block: InputDialogBuilder<S>.() -> Unit): Dialog =
-    InputDialogBuilder(schema).apply(block).build()
+fun <S : DialogSchema> inputDialog(schema: S, language: String, block: InputDialogBuilder<S>.() -> Unit): Dialog =
+    InputDialogBuilder(schema, language).apply(block).build()
 
-class InputDialogBuilder<S : DialogSchema> internal constructor(private val schema: S) {
+class InputDialogBuilder<S : DialogSchema> internal constructor(private val schema: S, private val language: String) {
     private class Button<H>(val label: Component, val handler: H)
 
     private var title: Component? = null
@@ -104,14 +107,14 @@ class InputDialogBuilder<S : DialogSchema> internal constructor(private val sche
                 if (errors.isNotEmpty()) {
                     body {
                         for (field in schema.fields) {
-                            errors[field.key]?.let { message -> plainMessage { error(message) } }
+                            errors[field.key]?.let { message -> plainMessage(errorMessage(message)) }
                         }
                     }
                 }
 
                 input {
                     for (field in schema.fields) {
-                        field.renderAny(this, entered[field.key] ?: initialValues[field.key])
+                        field.renderAny(this, entered[field.key] ?: initialValues[field.key], language)
                     }
                 }
 
@@ -133,6 +136,14 @@ class InputDialogBuilder<S : DialogSchema> internal constructor(private val sche
             }
         }
     }
+
+    /** The error [message] of a field: the Odyssey text if it is one of its keys, else the message as written. */
+    private fun errorMessage(message: String): Component =
+        if (OdysseyTranslations.isOdysseyKey(message)) {
+            translate(language, message)
+        } else {
+            SurfComponentBuilder { error(message) }
+        }
 
     private fun DialogActionButtonBuilder.submitButton(submit: Button<(Player, SchemaValues) -> Unit>) {
         label(submit.label)

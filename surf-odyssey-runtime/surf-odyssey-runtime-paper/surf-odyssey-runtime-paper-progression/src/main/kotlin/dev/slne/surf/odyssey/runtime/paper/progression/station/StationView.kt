@@ -1,6 +1,5 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.station
 
-import dev.slne.surf.api.core.font.toSmallCaps
 import dev.slne.surf.api.paper.builder.buildItem
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
@@ -22,7 +21,11 @@ import dev.slne.surf.api.paper.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.paper.inventory.framework.view.state.get
 import dev.slne.surf.api.paper.inventory.framework.view.state.initialState
 import dev.slne.surf.api.paper.inventory.framework.view.surfView
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.closeItem
+import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.loreLines
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playGeneralClickSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionMessages
@@ -52,16 +55,19 @@ val stationView: AbstractSurfView = surfView("Station") {
 
     onOpen {
         val station = stationState[this]
-        modifyConfig { titleBuilder { append(station.displayName) } }
+        val title = station.displayName.localized(player)
+        modifyConfig { titleBuilder { append(title) } }
     }
 
     onFirstRender {
         val station = stationState[this]
+        val language = player.language()
 
         for (index in 0 until JOB_SLOTS) {
             slot(index) {
                 onItemRender {
-                    item = StationJobs.jobsAt(player, station).getOrNull(index)?.let(StationJobs::itemOf)
+                    item = StationJobs.jobsAt(player, station).getOrNull(index)
+                        ?.let { StationJobs.itemOf(it, player.language()) }
                 }
                 onItemClick {
                     val shown = StationJobs.shownJobId(clickOrigin.currentItem) ?: return@onItemClick
@@ -81,7 +87,7 @@ val stationView: AbstractSurfView = surfView("Station") {
         }
 
         slot(3, 1) {
-            withItem(closeItem)
+            withItem(closeItem(language))
             onItemClick {
                 playGeneralClickSound()
                 closeForPlayer()
@@ -89,7 +95,7 @@ val stationView: AbstractSurfView = surfView("Station") {
         }
 
         slot(3, 5) {
-            withItem(recipesItem)
+            withItem(recipesItem(language))
             onItemClick {
                 playGeneralClickSound()
                 openForPlayer(recipeBrowserView, station)
@@ -101,14 +107,10 @@ val stationView: AbstractSurfView = surfView("Station") {
 /** How many open jobs the station menu shows: the slots of the first two rows. */
 private const val JOB_SLOTS = 18
 
-/** The button that opens the recipe browser. */
-private val recipesItem = buildItem(Material.BOOK) {
-    displayName { primary("Rezepte") }
-    buildLore {
-        emptyLine()
-        line { spacer("Alle Rezepte dieser Station".toSmallCaps()) }
-        emptyLine()
-    }
+/** Returns the button that opens the recipe browser, in [language]. */
+private fun recipesItem(language: String) = buildItem(Material.BOOK) {
+    displayName { append(translate(language, "odyssey.station.recipes")) }
+    buildLore { loreLines(language, "odyssey.station.recipes.lore") }
 }
 
 /** Opens station menus. */

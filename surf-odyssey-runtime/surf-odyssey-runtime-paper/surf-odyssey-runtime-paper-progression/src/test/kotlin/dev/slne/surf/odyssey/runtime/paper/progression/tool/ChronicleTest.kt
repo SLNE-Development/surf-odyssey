@@ -1,7 +1,5 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.tool
 
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,9 +9,6 @@ import kotlin.test.assertNull
 class ChronicleTest {
     /** Creates [count] distinct owners named A, B, C and so on. */
     private fun owners(count: Int) = (0 until count).map { UUID.randomUUID() to ('A' + it).toString() }
-
-    /** Returns the plain text of [component], or `null`. */
-    private fun plain(component: Component?) = component?.let(PlainTextComponentSerializer.plainText()::serialize)
 
     @Test
     fun `the owner chain does not repeat the last owner`() {
@@ -36,7 +31,7 @@ class ChronicleTest {
     fun `the owner line shows the owners in order`() {
         val chronicle = owners(3).fold(Chronicle()) { acc, (id, name) -> acc.withOwner(id, name) }
 
-        assertEquals("Geführt von: A → B → C", plain(chronicle.ownerLine()))
+        assertEquals("A → B → C", chronicle.ownerNames())
     }
 
     @Test
@@ -44,7 +39,7 @@ class ChronicleTest {
         val chronicle = owners(7).fold(Chronicle()) { acc, (id, name) -> acc.withOwner(id, name) }
 
         assertEquals(5, chronicle.owners.size)
-        assertEquals("Geführt von: … → C → D → E → F → G", plain(chronicle.ownerLine()))
+        assertEquals("… → C → D → E → F → G", chronicle.ownerNames())
     }
 
     @Test

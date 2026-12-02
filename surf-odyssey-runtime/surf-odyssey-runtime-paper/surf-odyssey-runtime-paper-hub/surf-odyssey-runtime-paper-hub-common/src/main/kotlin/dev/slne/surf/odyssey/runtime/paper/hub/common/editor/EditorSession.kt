@@ -3,6 +3,26 @@ package dev.slne.surf.odyssey.runtime.paper.hub.common.editor
 import dev.slne.surf.odyssey.runtime.paper.hub.common.region.shape.BlockPoint
 import dev.slne.surf.odyssey.runtime.paper.hub.common.region.shape.Point2
 
+/**
+ * A problem that keeps an editor session from being saved.
+ *
+ * @property key the translation key of the problem's text
+ * @property part the number of the part the problem is about, counted from 1, or `null` for the whole region
+ */
+data class EditorProblem(val key: String, val part: Int? = null) {
+    /** The translation keys of the problems. */
+    companion object {
+        /** The region has no part that is not cut out. */
+        const val NO_INCLUDED_PART = "odyssey.hub.editor.problem.no-included-part"
+
+        /** A prism part has fewer than three points. */
+        const val PRISM_POINTS = "odyssey.hub.editor.problem.prism-points"
+
+        /** A cuboid part has fewer than two corners. */
+        const val CUBOID_CORNERS = "odyssey.hub.editor.problem.cuboid-corners"
+    }
+}
+
 /** One part of a region being drawn; [excluded] parts are cut out of the region. */
 sealed interface EditorPart {
     /** Whether this part is removed from the region instead of added. */
@@ -78,12 +98,12 @@ class EditorSession(val regionId: String) {
     }
 
     /** Returns problems that keep this session from being saved; empty when it is complete. */
-    fun problems(): List<String> = buildList {
-        if (parts.none { !it.excluded }) add("Die Region hat noch keinen eingeschlossenen Teil.")
+    fun problems(): List<EditorProblem> = buildList {
+        if (parts.none { !it.excluded }) add(EditorProblem(EditorProblem.NO_INCLUDED_PART))
         parts.forEachIndexed { i, part ->
             when (part) {
-                is PrismPart -> if (part.points.size < 3) add("Teil ${i + 1} braucht mindestens drei Punkte.")
-                is CuboidPart -> if (part.corners.size < 2) add("Teil ${i + 1} braucht zwei Ecken.")
+                is PrismPart -> if (part.points.size < 3) add(EditorProblem(EditorProblem.PRISM_POINTS, i + 1))
+                is CuboidPart -> if (part.corners.size < 2) add(EditorProblem(EditorProblem.CUBOID_CORNERS, i + 1))
             }
         }
     }

@@ -3,6 +3,7 @@ package dev.slne.surf.odyssey.runtime.paper.progression.tool
 import dev.slne.surf.odyssey.core.common.progression.ToolSightingResult
 import kotlinx.coroutines.test.runTest
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.io.IOException
 import java.util.*
@@ -77,8 +78,10 @@ class SightingReporterTest {
 
         assertEquals(1, warnings().size)
         assertTrue(warnings().single().message.contains(tool.toString()))
-        val text = PlainTextComponentSerializer.plainText().serialize(adminMessages.single())
-        assertTrue(text.contains("Alice") && text.contains(tool.toString()), text)
+        val message = adminMessages.single() as TranslatableComponent
+        assertEquals("odyssey.tool.duplicate", message.key())
+        val values = message.arguments().map { PlainTextComponentSerializer.plainText().serialize(it.asComponent()) }
+        assertTrue("Alice" in values && tool.toString() in values, values.toString())
     }
 
     @Test

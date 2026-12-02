@@ -1,10 +1,12 @@
 package dev.slne.surf.odyssey.runtime.paper.common.menu.home.dialog
 
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.odyssey.core.common.home.Home
 import dev.slne.surf.odyssey.runtime.paper.common.dialog.DialogSchema
 import dev.slne.surf.odyssey.runtime.paper.common.dialog.inputDialog
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.home.launchHomeAction
 import dev.slne.surf.odyssey.runtime.paper.common.menu.home.onOwnThread
 import dev.slne.surf.odyssey.runtime.paper.common.menu.home.requirePermission
@@ -18,24 +20,26 @@ import io.papermc.paper.dialog.Dialog
 import org.bukkit.entity.Player
 
 object HomeDialogSchema : DialogSchema() {
-    val name by string("Name") {
+    val name by string(odysseyText("odyssey.home.dialog.name")) {
         trim()
-        nonEmpty("Der Name darf nicht leer sein.")
-        max(16, "Der Name darf maximal 16 Zeichen lang sein.")
+        nonEmpty("odyssey.home.dialog.name-empty")
+        max(16, "odyssey.home.dialog.name-too-long")
     }
 
-    val description by string("Beschreibung") {
+    val description by string(odysseyText("odyssey.home.dialog.description")) {
         multiline(maxLines = 10, height = 300)
         trim()
-        max(500, "Die Beschreibung darf maximal 500 Zeichen lang sein.")
+        max(500, "odyssey.home.dialog.description-too-long")
     }
 }
 
 /** Creates a home at the player's position, or edits the name and description of an existing one. */
 object HomeDialog {
-    /** Builds the dialog; a null [home] creates a new home at the player's position when submitted. */
-    fun open(home: Home? = null): Dialog = inputDialog(HomeDialogSchema) {
-        title { primary(if (home == null) "Home erstellen" else "Home bearbeiten") }
+    /**
+     * Builds the dialog in [language]; a null [home] creates a new home at the player's position when submitted.
+     */
+    fun open(language: String, home: Home? = null): Dialog = inputDialog(HomeDialogSchema, language) {
+        title(translate(language, if (home == null) "odyssey.home.dialog.create-title" else "odyssey.home.dialog.edit-title"))
 
         initial(HomeDialogSchema.name, home?.name)
         initial(HomeDialogSchema.description, home?.description)
@@ -44,13 +48,13 @@ object HomeDialog {
             val name = values[HomeDialogSchema.name]
 
             if (player.cachedPlayer()?.hasHomeNamed(name, except = home) == true) {
-                mapOf(HomeDialogSchema.name to "Du hast bereits ein Home mit diesem Namen.")
+                mapOf(HomeDialogSchema.name to "odyssey.home.dialog.name-taken")
             } else {
                 emptyMap()
             }
         }
 
-        submit(if (home == null) "Erstellen" else "Speichern") { player, values ->
+        submit(translate(language, if (home == null) "odyssey.home.dialog.create" else "odyssey.home.dialog.save")) { player, values ->
             val permission = if (home == null) {
                 OdysseyBasePermissionRegistry.HOME_CREATE
             } else {
@@ -69,7 +73,7 @@ object HomeDialog {
             }
         }
 
-        cancel("Abbrechen") { player ->
+        cancel(translate(language, "odyssey.home.dialog.cancel")) { player ->
             player.playNoSound()
 
             if (home == null) {
@@ -96,17 +100,12 @@ object HomeDialog {
             pitch = location.pitch
         )
 
-        player.launchHomeAction("Das Home konnte nicht erstellt werden.") {
+        player.launchHomeAction("odyssey.home.create-failed") {
             home.save()
 
             player.onOwnThread {
                 player.playYesSound()
-                player.sendText {
-                    appendSuccessPrefix()
-                    success("Das Home ")
-                    variableValue(home.name)
-                    success(" wurde erstellt.")
-                }
+                player.sendTranslated("odyssey.home.created", "home" to home.name)
 
                 homeDetailView.open(player, home)
             }
@@ -114,7 +113,7 @@ object HomeDialog {
     }
 
     private fun editHome(player: Player, home: Home, name: String, description: String) {
-        player.launchHomeAction("Das Home konnte nicht gespeichert werden.") {
+        player.launchHomeAction("odyssey.home.save-failed") {
             val edited = home.edit {
                 this.name = name
                 this.description = description
@@ -122,12 +121,7 @@ object HomeDialog {
 
             player.onOwnThread {
                 player.playYesSound()
-                player.sendText {
-                    appendSuccessPrefix()
-                    success("Das Home ")
-                    variableValue(edited.name)
-                    success(" wurde gespeichert.")
-                }
+                player.sendTranslated("odyssey.home.saved", "home" to edited.name)
 
                 homeDetailView.open(player, edited)
             }

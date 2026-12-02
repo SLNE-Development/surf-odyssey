@@ -6,8 +6,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.papermc.paper.registry.RegistryAccess
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import net.kyori.adventure.key.Key
-import net.kyori.adventure.text.Component.text
+import net.kyori.adventure.text.TranslatableComponent
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.dialog.NodeAction
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.item.Ingredient
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.item.MaterialRef
@@ -113,7 +114,7 @@ class OdysseyContentTest {
         assertEquals(Objective.TalkTo(Npcs.OLEK, quest.steps[0].entryNode), quest.steps[0].objectives.single())
         assertEquals(Objective.Fish(null, Material.SALMON, 5, "north_lake"), quest.steps[1].objectives.single())
         assertEquals(listOf(RecipeReward(Recipes.BAIT_WORM)), quest.steps[1].rewards)
-        assertEquals(text("Fange 5 Lachse im Eissee (nachts beißen sie)"), quest.steps[1].description)
+        assertEquals(odysseyText("odyssey.content.quest.leuchtfeuer.step2"), quest.steps[1].description)
         assertEquals(Objective.Deliver(Material.INK_SAC.ref, 12, Npcs.MIRA), quest.steps[2].objectives.single())
         assertEquals(Objective.Deliver(Items.LANTERN_OIL.ref, 3, Npcs.YSA), quest.steps[3].objectives.single())
         assertEquals(
@@ -182,7 +183,43 @@ class OdysseyContentTest {
     fun `olek takes the salmon step as caught instead of handed over`() {
         val quest = assertNotNull(registry.quest("leuchtfeuer"))
         val turnIn = registry.node(quest, quest.steps[1].entryNode).answers.single { it.action is NodeAction.TurnIn }
-        assertEquals(text("Fünf Lachse, gefangen."), turnIn.text)
+        assertEquals(odysseyText("odyssey.content.quest.leuchtfeuer.o5.reply1"), turnIn.text)
+    }
+
+    @Test
+    fun `every text of the content has a German and an English translation`() {
+        val texts = buildList {
+            registry.allItems.forEach { add(it.displayName); addAll(it.lore) }
+            registry.allStations.forEach { add(it.displayName) }
+            registry.allTitles.forEach { add(it.display) }
+            registry.allTools.forEach { tool -> add(tool.name); tool.slots.values.forEach { add(it.name) } }
+            registry.allNpcs.forEach { add(it.name); add(it.greeting) }
+            registry.allQuests.forEach { quest ->
+                add(quest.title)
+                add(quest.description)
+                quest.steps.forEach { add(it.description) }
+                quest.nodes.forEach { node ->
+                    add(node.text)
+                    node.meta?.let(::add)
+                    node.answers.forEach { add(it.text); add(it.tooltip) }
+                }
+            }
+        }
+        val keys = texts.map { (it as? TranslatableComponent)?.key() }
+        assertTrue(null !in keys, "every content text is a translation key")
+        listOf("de", "en").forEach { language ->
+            val defined = keysOf(language)
+            val missing = keys.filterNotNull().filterNot { it in defined }.distinct()
+            assertTrue(missing.isEmpty(), "missing in $language.yml: $missing")
+        }
+    }
+
+    /** Returns the keys of the Odyssey texts in [language], read from the translation file on the classpath. */
+    private fun keysOf(language: String): Set<String> {
+        val file = checkNotNull(javaClass.classLoader.getResource("i18n/odyssey/$language.yml")) { "$language.yml" }
+        return file.readText().lineSequence()
+            .mapNotNull { Regex("^([a-z0-9._-]+):").find(it)?.groupValues?.get(1) }
+            .toSet()
     }
 
     @Test

@@ -4,6 +4,8 @@ import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
 import dev.slne.surf.api.core.messages.Colors
 import dev.slne.surf.api.core.messages.adventure.buildText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionMessages
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionModule
@@ -80,23 +82,14 @@ object OdysseyBook {
     /** The CraftEngine item the book is built from. */
     private val CRAFT_ENGINE_ID: CraftEngineKey = CraftEngineKey.of("odyssey", "odyssey_book")
 
-    /** The lore lines of the book. */
-    private val LORE: List<Component> = listOf(
+    /** Returns the lore lines of the book in [language]. */
+    private fun lore(language: String): List<Component> = listOf(
         buildText {
             append(Component.keybind(QUICK_ACTIONS_KEYBIND, Colors.VARIABLE_KEY))
-            spacer(": ")
-            variableValue("Odyssey-Menü")
+            append(translate(language, "odyssey.book.lore.keybind"))
         },
-        buildText {
-            variableKey("Shift + Rechtsklick")
-            spacer(": ")
-            variableValue("Odyssey-Menü")
-        },
-        buildText {
-            variableKey("Rechtsklick")
-            spacer(": ")
-            variableValue("Forschung (bald)")
-        },
+        translate(language, "odyssey.book.lore.shift-right-click"),
+        translate(language, "odyssey.book.lore.right-click"),
     ).map { it.decoration(TextDecoration.ITALIC, false) }
 
     /** Returns whether [stack] is the Odyssey book. */
@@ -106,16 +99,16 @@ object OdysseyBook {
     }
 
     /**
-     * Builds a new book from the CraftEngine item `odyssey:odyssey_book`, or from a plain book named "Odyssey-Buch"
-     * when CraftEngine does not know the item.
+     * Builds a new book with its texts in [language] from the CraftEngine item `odyssey:odyssey_book`, or from a
+     * plain named book when CraftEngine does not know the item.
      */
-    fun create(): ItemStack {
+    fun create(language: String): ItemStack {
         val stack = CraftEngineItems.byId(CRAFT_ENGINE_ID)?.buildBukkitItem() ?: ItemStack(Material.BOOK).apply {
-            editMeta { it.itemName(buildText { text("Odyssey-Buch") }) }
+            editMeta { it.itemName(translate(language, "odyssey.book.name")) }
         }
         stack.amount = 1
         stack.editMeta { meta ->
-            meta.lore(LORE)
+            meta.lore(lore(language))
             meta.persistentDataContainer.set(BOOK_KEY, PersistentDataType.BOOLEAN, true)
         }
         return stack
@@ -135,7 +128,7 @@ object OdysseyBook {
         if (isBook(player.itemOnCursor)) player.setItemOnCursor(null)
         val current = inventory.getItem(BookRules.BOOK_SLOT)
         if (current != null && !current.isEmpty && !isBook(current)) return false
-        inventory.setItem(BookRules.BOOK_SLOT, create())
+        inventory.setItem(BookRules.BOOK_SLOT, create(player.language()))
         return true
     }
 
@@ -160,7 +153,7 @@ object OdysseyBook {
             return
         }
         inventory.setItem(free, inventory.getItem(BookRules.BOOK_SLOT))
-        inventory.setItem(BookRules.BOOK_SLOT, create())
+        inventory.setItem(BookRules.BOOK_SLOT, create(player.language()))
     }
 
     /** The players whose book slot item is being put into the pickup box. */
@@ -185,7 +178,7 @@ object OdysseyBook {
             try {
                 when (runtime.operations.stash(player, listOf(occupant), STASH_SOURCE)) {
                     StashResult.STORED -> if (slotEmpty(player)) {
-                        inventory.setItem(BookRules.BOOK_SLOT, create())
+                        inventory.setItem(BookRules.BOOK_SLOT, create(player.language()))
                         ProgressionMessages.bookSlotStashed(player)
                     }
                     StashResult.DROPPED -> plugin.logger.warning(

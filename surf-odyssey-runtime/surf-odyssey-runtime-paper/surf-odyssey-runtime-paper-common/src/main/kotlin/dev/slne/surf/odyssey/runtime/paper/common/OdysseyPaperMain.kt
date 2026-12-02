@@ -2,6 +2,7 @@ package dev.slne.surf.odyssey.runtime.paper.common
 
 import com.github.shynixn.mccoroutine.folia.SuspendingJavaPlugin
 import dev.slne.surf.odyssey.core.client.OdysseyClientInstance
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.OdysseyTranslations
 import dev.slne.surf.odyssey.runtime.paper.common.menu.registerViews
 import dev.slne.surf.odyssey.runtime.paper.common.trade.TradeLog
 import dev.slne.surf.odyssey.runtime.paper.common.trade.TradeManager
@@ -41,6 +42,7 @@ abstract class OdysseyPaperMain : SuspendingJavaPlugin() {
     open suspend fun onDisabled() {}
 
     final override fun onLoad() {
+        OdysseyTranslations.register(this)
         super.onLoad()
     }
 
@@ -50,6 +52,7 @@ abstract class OdysseyPaperMain : SuspendingJavaPlugin() {
 
     final override fun onDisable() {
         super.onDisable()
+        OdysseyTranslations.unregister()
     }
 
     companion object {

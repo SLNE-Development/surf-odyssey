@@ -1,6 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.common.trade
 
-import dev.slne.surf.api.core.messages.adventure.sendText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import org.bukkit.entity.Player
 
@@ -14,26 +14,9 @@ internal fun Player.acceptTradeRequest(sender: Player): TradeAcceptResult {
 
     when (result) {
         TradeAcceptResult.STARTED -> Unit
-
-        TradeAcceptResult.NO_REQUEST -> sendText {
-            appendErrorPrefix()
-            error("Du hast keine gültige Handelsanfrage von")
-            appendSpace()
-            variableValue(sender.name)
-            error(".")
-        }
-
-        TradeAcceptResult.ALREADY_TRADING -> sendText {
-            appendErrorPrefix()
-            error("Du befindest dich bereits in einem Handel.")
-        }
-
-        TradeAcceptResult.PARTNER_BUSY -> sendText {
-            appendErrorPrefix()
-            variableValue(sender.name)
-            appendSpace()
-            error("befindet sich bereits in einem Handel.")
-        }
+        TradeAcceptResult.NO_REQUEST -> sendTranslated("odyssey.trade.request.none-from", "player" to sender.name)
+        TradeAcceptResult.ALREADY_TRADING -> sendTranslated("odyssey.trade.already-trading")
+        TradeAcceptResult.PARTNER_BUSY -> sendTranslated("odyssey.trade.partner-busy", "player" to sender.name)
     }
 
     return result
@@ -47,32 +30,14 @@ internal fun Player.acceptTradeRequest(sender: Player): TradeAcceptResult {
  */
 internal fun Player.declineTradeRequest(sender: Player): Boolean {
     if (!TradeManager.decline(this, sender)) {
-        sendText {
-            appendErrorPrefix()
-            error("Du hast keine gültige Handelsanfrage von")
-            appendSpace()
-            variableValue(sender.name)
-            error(".")
-        }
+        sendTranslated("odyssey.trade.request.none-from", "player" to sender.name)
         return false
     }
 
-    sendText {
-        appendInfoPrefix()
-        info("Du hast die Handelsanfrage von")
-        appendSpace()
-        variableValue(sender.name)
-        appendSpace()
-        info("abgelehnt.")
-    }
+    sendTranslated("odyssey.trade.request.declined", "player" to sender.name)
 
     sender.playNoSound()
-    sender.sendText {
-        appendInfoPrefix()
-        variableValue(this@declineTradeRequest.name)
-        appendSpace()
-        info("hat deine Handelsanfrage abgelehnt.")
-    }
+    sender.sendTranslated("odyssey.trade.request.declined-by", "player" to name)
 
     return true
 }
@@ -84,24 +49,11 @@ internal fun Player.declineTradeRequest(sender: Player): Boolean {
  */
 internal fun Player.withdrawTradeRequest(receiver: Player): Boolean {
     if (!TradeManager.withdrawRequest(this, receiver)) {
-        sendText {
-            appendErrorPrefix()
-            error("Du hast keine gültige Handelsanfrage an")
-            appendSpace()
-            variableValue(receiver.name)
-            error(".")
-        }
+        sendTranslated("odyssey.trade.request.none-to", "player" to receiver.name)
         return false
     }
 
-    sendText {
-        appendInfoPrefix()
-        info("Du hast deine Handelsanfrage an")
-        appendSpace()
-        variableValue(receiver.name)
-        appendSpace()
-        info("zurückgezogen.")
-    }
+    sendTranslated("odyssey.trade.request.withdrawn", "player" to receiver.name)
 
     return true
 }

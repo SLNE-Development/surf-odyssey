@@ -1,6 +1,6 @@
 package dev.slne.surf.odyssey.runtime.paper.common.trade
 
-import dev.slne.surf.api.core.messages.adventure.sendText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.api.paper.inventory.framework.open
 import dev.slne.surf.odyssey.core.common.trade.TradeRequestStatus
 import dev.slne.surf.odyssey.runtime.paper.common.menu.trade.view.tradeView
@@ -169,38 +169,23 @@ internal object TradeManager {
 
         if (settlement.completed) {
             player.playYesSound()
-            player.sendText {
-                appendSuccessPrefix()
-                success("Der Handel mit ")
-                variableValue(partnerName)
-                success(" wurde abgeschlossen.")
-            }
+            player.sendTranslated("odyssey.trade.completed", "player" to partnerName)
             return
         }
 
         player.playNoSound()
-        player.sendText {
-            appendErrorPrefix()
+        player.sendTranslated(
             when {
-                settlement.cancelReason == TradeCancelReason.SHUTDOWN -> error("Der Handel wurde wegen eines Serverneustarts abgebrochen.")
-                settlement.cancelledBy == player.uniqueId -> error("Du hast den Handel abgebrochen.")
-                settlement.cancelReason == TradeCancelReason.LEFT -> {
-                    variableValue(partnerName)
-                    error(" hat den Server verlassen. Der Handel wurde abgebrochen.")
-                }
-
-                else -> {
-                    variableValue(partnerName)
-                    error(" hat den Handel abgebrochen.")
-                }
-            }
-        }
+                settlement.cancelReason == TradeCancelReason.SHUTDOWN -> "odyssey.trade.cancelled.shutdown"
+                settlement.cancelledBy == player.uniqueId -> "odyssey.trade.cancelled.self"
+                settlement.cancelReason == TradeCancelReason.LEFT -> "odyssey.trade.cancelled.partner-left"
+                else -> "odyssey.trade.cancelled.partner"
+            },
+            "player" to partnerName
+        )
 
         if (settlement.items.isNotEmpty()) {
-            player.sendText {
-                appendInfoPrefix()
-                info("Deine Items wurden dir zurückgegeben.")
-            }
+            player.sendTranslated("odyssey.trade.items-returned")
         }
     }
 

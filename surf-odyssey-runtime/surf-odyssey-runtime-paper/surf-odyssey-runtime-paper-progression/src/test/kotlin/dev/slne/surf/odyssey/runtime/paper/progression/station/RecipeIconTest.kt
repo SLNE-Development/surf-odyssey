@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -29,7 +30,7 @@ class RecipeIconTest {
         assertEquals("sushi", icon.name)
         assertEquals(Material.COOKED_COD, icon.material)
         assertEquals(
-            listOf("Zutaten:", "2× rice", "1× fish", "", "Dauer: 1 Min 30 s", "Klick: herstellen"),
+            listOf("odyssey.recipe.ingredients", "2× rice", "1× fish", "", "PT1M30S", "odyssey.recipe.click"),
             icon.loreLines
         )
     }
@@ -46,7 +47,10 @@ class RecipeIconTest {
         val recipe = TestPacks.sushiRecipe(rice = 2, fish = 1)
         val icon = RecipeIcon.unlocked(recipe, emptyMap())
         assertEquals(
-            listOf("Zutaten:", "2× rice", "1× fish", "", "Sofort", "Klick: herstellen", "Shift-Klick: so oft wie möglich"),
+            listOf(
+                "odyssey.recipe.ingredients", "2× rice", "1× fish", "", "PT0S", "odyssey.recipe.click",
+                "odyssey.recipe.shift-click"
+            ),
             icon.loreLines
         )
     }
@@ -60,11 +64,20 @@ class RecipeIconTest {
 
     @Test
     fun `durations are written with their non zero parts`() {
-        assertEquals("1 Min 30 s", DurationText.format(90.seconds))
-        assertEquals("2 Min", DurationText.format(2.minutes))
-        assertEquals("1 Std 5 s", DurationText.format(1.hours + 5.seconds))
-        assertEquals("1 s", DurationText.format(200.seconds / 1000))
-        assertEquals("0 s", DurationText.format(0.seconds))
+        assertEquals("1 Min 30 s", german(90.seconds))
+        assertEquals("2 Min", german(2.minutes))
+        assertEquals("1 Std 5 s", german(1.hours + 5.seconds))
+        assertEquals("1 s", german(200.seconds / 1000))
+        assertEquals("0 s", german(0.seconds))
+    }
+
+    /** Formats [duration] with the German unit texts. */
+    private fun german(duration: Duration): String = DurationText.format(duration) { key, value ->
+        when (key) {
+            DurationText.HOURS -> "$value Std"
+            DurationText.MINUTES -> "$value Min"
+            else -> "$value s"
+        }
     }
 
     @Test

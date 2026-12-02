@@ -2,7 +2,9 @@ package dev.slne.surf.odyssey.runtime.paper.progression.dialog
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.messages.adventure.sendText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.sendTranslated
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionMessages
 import dev.slne.surf.odyssey.runtime.paper.progression.ProgressionModule
@@ -103,7 +105,7 @@ object Conversations {
      * in reach and that the quest is still offered or still continues at the NPC.
      */
     private fun greetingLine(conversation: Conversation, answer: GreetingAnswer): ConversationLine = when (answer) {
-        is GreetingAnswer.Offer -> ConversationLine(answer.quest.title, Component.text("Quest ansehen"), AnswerKind.NORMAL) {
+        is GreetingAnswer.Offer -> ConversationLine(answer.quest.title, odysseyText("odyssey.conversation.view-quest"), AnswerKind.NORMAL) {
             if (inReach(it, conversation) && isOffered(it, answer.quest)) {
                 showNode(it, conversation, answer.quest, answer.quest.offerNode, NodePhase.Offered)
             } else {
@@ -111,7 +113,7 @@ object Conversations {
             }
         }
 
-        is GreetingAnswer.Continue -> ConversationLine(answer.quest.title, Component.text("Quest fortsetzen"), AnswerKind.NORMAL) {
+        is GreetingAnswer.Continue -> ConversationLine(answer.quest.title, odysseyText("odyssey.conversation.continue-quest"), AnswerKind.NORMAL) {
             val step = QuestEngine.progressOf(it, answer.quest)?.step
             if (inReach(it, conversation) && step != null && continuesAt(it, conversation.npc, answer.quest)) {
                 showNode(it, conversation, answer.quest, answer.quest.steps[step].entryNode, NodePhase.Step(step))
@@ -120,15 +122,27 @@ object Conversations {
             }
         }
 
-        GreetingAnswer.Trade -> ConversationLine(Component.text("Handeln"), Component.text("Angebote ansehen"), AnswerKind.NORMAL) {
+        GreetingAnswer.Trade -> ConversationLine(
+            odysseyText("odyssey.conversation.trade"),
+            odysseyText("odyssey.conversation.trade.tooltip"),
+            AnswerKind.NORMAL
+        ) {
             if (inReach(it, conversation)) openTrade(it, conversation) else refuse(it, ConversationHint.REFUSED)
         }
 
-        GreetingAnswer.Craft -> ConversationLine(Component.text("Herstellen"), Component.text("Station öffnen"), AnswerKind.NORMAL) {
+        GreetingAnswer.Craft -> ConversationLine(
+            odysseyText("odyssey.conversation.craft"),
+            odysseyText("odyssey.conversation.craft.tooltip"),
+            AnswerKind.NORMAL
+        ) {
             if (inReach(it, conversation)) openStation(it, conversation) else refuse(it, ConversationHint.REFUSED)
         }
 
-        GreetingAnswer.Leave -> ConversationLine(Component.text("Gespräch beenden"), Component.text("Gespräch beenden"), AnswerKind.LEAVE) {
+        GreetingAnswer.Leave -> ConversationLine(
+            odysseyText("odyssey.conversation.leave"),
+            odysseyText("odyssey.conversation.leave"),
+            AnswerKind.LEAVE
+        ) {
             close(it)
         }
     }
@@ -306,16 +320,13 @@ object Conversations {
     /** Ends the conversation of [player] and tells them [hint]. */
     private fun refuse(player: Player, hint: ConversationHint) {
         close(player)
-        player.sendText {
-            appendErrorPrefix()
-            error(hint.text)
-        }
+        player.sendTranslated(hint.key)
     }
 
-    /** Shows [screen] to [player] and makes its answers the only clickable ones. */
+    /** Shows [screen] to [player] in the player's language and makes its answers the only clickable ones. */
     private fun show(player: Player, screen: ConversationScreen) {
         val token = tokens.show(player.uniqueId, screen.answers)
-        player.showDialog(ConversationRenderer.render(screen, token))
+        player.showDialog(ConversationRenderer.render(screen, token, player.language()))
     }
 
     /** Ends the conversation of [player]: closes the dialog and makes its answers stale. */

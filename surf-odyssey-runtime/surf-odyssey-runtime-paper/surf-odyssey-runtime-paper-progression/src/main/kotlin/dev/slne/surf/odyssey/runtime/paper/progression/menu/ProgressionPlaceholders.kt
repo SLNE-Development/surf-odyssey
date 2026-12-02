@@ -1,5 +1,7 @@
 package dev.slne.surf.odyssey.runtime.paper.progression.menu
 
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
 import dev.slne.surf.odyssey.runtime.paper.progression.quest.QuestProgressView
 import dev.slne.surf.odyssey.runtime.paper.progression.quest.TrackerText
@@ -47,11 +49,11 @@ object ProgressionPlaceholders {
         standalone = null
     }
 
-    /** Returns the display of the title [player] shows, or an empty component. */
+    /** Returns the display of the title [player] shows in the player's language, or an empty component. */
     private fun titleOf(player: Player): Component {
         val runtime = Progression.runtimeOrNull ?: return Component.empty()
         val titleId = runtime.store[player.uniqueId]?.state?.activeTitle ?: return Component.empty()
-        return runtime.registry.title(titleId)?.display ?: Component.empty()
+        return runtime.registry.title(titleId)?.display?.localized(player) ?: Component.empty()
     }
 
     /** Returns the tracker line of the quest [player] tracks, or an empty component. */
@@ -61,6 +63,6 @@ object ProgressionPlaceholders {
         val quest = state.trackedQuest?.let(runtime.registry::quest) ?: return Component.empty()
         val stored = state.quests.find { it.questId == quest.id }
         val period = QuestProgressView.periodOf(quest, runtime.clock.instant())
-        return TrackerText.render(quest, QuestProgressView.compute(quest, stored, state.counters, period))
+        return TrackerText.render(quest, QuestProgressView.compute(quest, stored, state.counters, period), player.language())
     }
 }

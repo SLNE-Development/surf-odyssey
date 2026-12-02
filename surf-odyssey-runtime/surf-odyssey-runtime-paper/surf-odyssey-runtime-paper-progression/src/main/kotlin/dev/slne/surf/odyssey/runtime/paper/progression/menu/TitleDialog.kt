@@ -6,6 +6,9 @@ import dev.slne.surf.api.paper.dialog.base
 import dev.slne.surf.api.paper.dialog.builder.actionButton
 import dev.slne.surf.api.paper.dialog.dialog
 import dev.slne.surf.api.paper.dialog.type
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.language
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.localized
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.translate
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playNoSound
 import dev.slne.surf.odyssey.runtime.paper.common.menu.utils.view.playYesSound
 import dev.slne.surf.odyssey.runtime.paper.progression.Progression
@@ -16,11 +19,11 @@ import org.bukkit.entity.Player
 
 /**
  * The title selection: every title the player earned as a button, the shown one marked, and a button to show no
- * title. The dialog is built for each show.
+ * title. The dialog is built for each show, in the player's language.
  */
 object TitleDialog {
-    /** The title of the dialog. */
-    private const val TITLE = "Titel wählen"
+    /** The key of the title of the dialog. */
+    private const val TITLE = "odyssey.titles.title"
 
     /**
      * Shows the title selection to [player], or a notice that it is not available while the progression service or
@@ -35,39 +38,39 @@ object TitleDialog {
         }
         val state = progression.state
         val earned = runtime.registry.allTitles.filter { it.id in state.titles }
-        player.showDialog(build(earned, state.activeTitle))
+        player.showDialog(build(player.language(), earned, state.activeTitle))
     }
 
-    /** Builds the dialog listing [earned] with [active] marked. */
-    private fun build(earned: List<TitleDefinition>, active: String?): Dialog = dialog {
+    /** Builds the dialog listing [earned] with [active] marked, in [language]. */
+    private fun build(language: String, earned: List<TitleDefinition>, active: String?): Dialog = dialog {
         base {
-            title { primary(TITLE) }
+            title(translate(language, TITLE))
             body {
-                plainMessage {
-                    if (earned.isEmpty()) spacer("Du hast noch keine Titel verdient.")
-                    else info("Wähle den Titel, der neben deinem Namen steht.")
-                }
+                plainMessage(
+                    translate(language, if (earned.isEmpty()) "odyssey.titles.none-earned" else "odyssey.titles.choose")
+                )
             }
         }
+        val activeMark = translate(language, "odyssey.titles.active")
         val buttons = earned.map { title ->
             actionButton {
                 label {
-                    append(title.display)
-                    if (title.id == active) success(" (aktiv)")
+                    append(title.display.localized(language))
+                    if (title.id == active) append(activeMark)
                 }
                 action { playerCallback { player -> select(player, title) } }
             }
         } + actionButton {
             label {
-                text("Keinen Titel")
-                if (active == null) success(" (aktiv)")
+                append(translate(language, "odyssey.titles.no-title"))
+                if (active == null) append(activeMark)
             }
             action { playerCallback { player -> select(player, null) } }
         }
         type {
             multiAction(buttons) {
                 columns(1)
-                exitAction { label { spacer("Schließen") } }
+                exitAction { label(translate(language, "odyssey.menu.close-dialog")) }
             }
         }
     }

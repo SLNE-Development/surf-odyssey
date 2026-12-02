@@ -7,7 +7,7 @@ import dev.slne.surf.odyssey.runtime.paper.progression.definition.tool.ToolDefin
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.tool.ToolType
 import dev.slne.surf.odyssey.runtime.paper.progression.definition.tool.tool
 import net.kyori.adventure.key.Key
-import net.kyori.adventure.text.Component.text
+import dev.slne.surf.odyssey.runtime.paper.common.i18n.odysseyText
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
 import org.bukkit.attribute.AttributeModifier
@@ -15,20 +15,20 @@ import org.bukkit.attribute.AttributeModifier
 /** The progression tools of the Odyssey content and the accessory slots they open. */
 object Tools {
     /** Slot "Köder" of the harbour rod, opened at level 3. */
-    val BAIT_SLOT: AccessorySlot = AccessorySlot("bait", text("Köder"))
+    val BAIT_SLOT: AccessorySlot = AccessorySlot("bait", odysseyText("odyssey.content.slot.bait"))
 
     /** Slot "Schwimmer" of the harbour rod, opened at level 6. */
-    val BOBBER_SLOT: AccessorySlot = AccessorySlot("bobber", text("Schwimmer"))
+    val BOBBER_SLOT: AccessorySlot = AccessorySlot("bobber", odysseyText("odyssey.content.slot.bobber"))
 
     /** Slot "Bohrkopf" of the pit pickaxe, opened at level 3. */
-    val BIT_SLOT: AccessorySlot = AccessorySlot("bit", text("Bohrkopf"))
+    val BIT_SLOT: AccessorySlot = AccessorySlot("bit", odysseyText("odyssey.content.slot.bit"))
 
     /**
      * The harbour rod: shorter bite times at levels 2, 5 and 7, a chance for double catches at level 10, and the
      * bait and bobber slots at levels 3 and 6.
      */
     val HARBOR_ROD: ToolDefinition = tool("harbor_rod", ToolType.ROD) {
-        name = text("Hafenrute")
+        name = odysseyText("odyssey.content.tool.harbor_rod")
         material = Material.FISHING_ROD
         craftEngineId = Key.key("odyssey", "harbor_rod")
         curve = Curves.ROD
@@ -45,7 +45,7 @@ object Tools {
      * level 10, and the bit slot at level 3.
      */
     val PIT_PICKAXE: ToolDefinition = tool("pit_pickaxe", ToolType.PICKAXE) {
-        name = text("Grubenhacke")
+        name = odysseyText("odyssey.content.tool.pit_pickaxe")
         material = Material.IRON_PICKAXE
         craftEngineId = Key.key("odyssey", "pit_pickaxe")
         curve = Curves.PICKAXE
